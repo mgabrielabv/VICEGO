@@ -1,0 +1,13 @@
+import { useEffect } from 'react'
+import { useLocation } from 'react-router-dom'
+import { applyAppMeta } from '../../shared/lib/motion'
+import { useAppStore, type Product } from '../../shared/stores/appStore'
+
+export function useTrackRoute(app: Product) {
+  const location = useLocation()
+  const setLastRoute = useAppStore((s) => s.setLastRoute)
+  useEffect(() => {
+    setLastRoute(app, location.pathname + location.search)
+    applyAppMeta(app)
+  }, [app, location.pathname, location.search, setLastRoute])
+}

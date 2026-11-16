@@ -1,0 +1,42 @@
+{
+  "nav": { "home": "Inicio", "search": "Buscar", "orders": "Pedidos/Viajes", "profile": "Perfil" },
+  "auth": {
+    "title": "Bienvenido a Vice",
+    "subtitle": "Ingresa con tu correo o teléfono",
+    "email": "Correo electrónico",
+    "phone": "Teléfono",
+    "continue": "Continuar",
+    "otpTitle": "Verificación",
+    "otpSubtitle": "Ingresa el código enviado",
+    "otpCode": "Código",
+    "verify": "Verificar",
+    "logout": "Cerrar sesión",
+    "invalidCode": "Código inválido"
+  },
+  "onboarding": {
+    "skip": "Saltar",
+    "next": "Siguiente",
+    "start": "Empezar",
+    "step1": "Pide tu comida",
+    "step1d": "Descubre restaurantes y recibe en minutos.",
+    "step2": "Pide tu viaje",
+    "step2d": "Llega a donde quieras con estilo.",
+    "step3": "Sigue tu pedido",
+    "step3d": "Rastrea en tiempo real cada paso.",
+    "step4": "Paga fácil",
+    "step4d": "Métodos seguros y rápidos."
+  },
+  "settings": {
+    "title": "Ajustes",
+    "theme": "Tema",
+    "language": "Idioma",
+    "tutorial": "Ver tutorial",
+    "accessibility": "Accesibilidad",
+    "install": "Instalar app",
+    "dark": "Oscuro",
+    "light": "Claro",
+    "reducedMotion": "Respetar movimiento reducido del sistema"
+  },
+  "profile": { "title": "Perfil", "addresses": "Direcciones", "payments": "Métodos de pago", "settings": "Ajustes" },
+  "common": { "offline": "Sin conexión", "notFound": "Página no encontrada", "backHome": "Volver al inicio" }
+}

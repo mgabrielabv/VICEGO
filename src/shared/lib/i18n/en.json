@@ -1,0 +1,42 @@
+{
+  "nav": { "home": "Home", "search": "Search", "orders": "Orders/Trips", "profile": "Profile" },
+  "auth": {
+    "title": "Welcome to Vice",
+    "subtitle": "Sign in with your email or phone",
+    "email": "Email",
+    "phone": "Phone",
+    "continue": "Continue",
+    "otpTitle": "Verification",
+    "otpSubtitle": "Enter the code sent to you",
+    "otpCode": "Code",
+    "verify": "Verify",
+    "logout": "Log out",
+    "invalidCode": "Invalid code"
+  },
+  "onboarding": {
+    "skip": "Skip",
+    "next": "Next",
+    "start": "Get started",
+    "step1": "Order food",
+    "step1d": "Discover restaurants and get it in minutes.",
+    "step2": "Book a ride",
+    "step2d": "Get where you need to go in style.",
+    "step3": "Track your order",
+    "step3d": "Follow every step in real time.",
+    "step4": "Pay easily",
+    "step4d": "Safe and fast payment methods."
+  },
+  "settings": {
+    "title": "Settings",
+    "theme": "Theme",
+    "language": "Language",
+    "tutorial": "View tutorial",
+    "accessibility": "Accessibility",
+    "install": "Install app",
+    "dark": "Dark",
+    "light": "Light",
+    "reducedMotion": "Respect system reduced motion"
+  },
+  "profile": { "title": "Profile", "addresses": "Addresses", "payments": "Payment methods", "settings": "Settings" },
+  "common": { "offline": "You're offline", "notFound": "Page not found", "backHome": "Back home" }
+}

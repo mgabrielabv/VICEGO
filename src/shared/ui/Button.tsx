@@ -1,7 +1,7 @@
 import { motion, type HTMLMotionProps } from 'framer-motion'
 import { forwardRef } from 'react'
+import { useReducedMotion } from '../hooks/useReducedMotion'
 import { cn } from '../lib/cn'
-import { Loader } from '../brand/Loader'
 
 type Variant = 'primary' | 'secondary' | 'ghost'
 type Size = 'sm' | 'md' | 'lg'
@@ -14,37 +14,49 @@ type Props = Omit<HTMLMotionProps<'button'>, 'children'> & {
 }
 
 const variants: Record<Variant, string> = {
-  primary:
-    'bg-vice-pink text-white shadow-glow [--glow:var(--vice-pink)] hover:brightness-110',
+  primary: 'bg-app-accent text-white shadow-accent hover:brightness-105',
   secondary:
-    'bg-vice-cyan/15 text-vice-cyan border border-vice-cyan/40 hover:bg-vice-cyan/25',
-  ghost: 'bg-transparent text-vice-text hover:bg-white/10',
+    'bg-app-surface text-app-text border border-app-border-strong hover:border-app-accent/60 hover:bg-app-elevated',
+  ghost: 'bg-transparent text-app-text hover:bg-app-text/[0.06]',
 }
 
 const sizes: Record<Size, string> = {
   sm: 'h-9 px-4 text-sm',
   md: 'h-11 px-5 text-base',
-  lg: 'h-13 px-6 text-lg',
+  lg: 'h-14 px-7 text-lg',
 }
 
 export const Button = forwardRef<HTMLButtonElement, Props>(function Button(
   { variant = 'primary', size = 'md', loading, className, children, disabled, ...props },
   ref,
 ) {
+  const reduced = useReducedMotion()
+
   return (
     <motion.button
       ref={ref}
-      whileTap={{ scale: 0.96 }}
+      whileTap={reduced ? undefined : { scale: 0.97 }}
+      transition={{ duration: 0.16 }}
       className={cn(
-        'relative inline-flex items-center justify-center gap-2 rounded-chip font-semibold transition-colors disabled:opacity-50 disabled:pointer-events-none',
+        'relative inline-flex items-center justify-center gap-2 rounded-chip font-semibold',
+        'transition-[background-color,border-color,filter,transform] duration-200 ease-out',
+        'disabled:opacity-50 disabled:pointer-events-none',
         variants[variant],
         sizes[size],
         className,
       )}
       disabled={disabled || loading}
+      aria-busy={loading || undefined}
       {...props}
     >
-      {loading ? <span className="scale-75"><Loader variant="ride" label="Cargando" /></span> : children}
+      {loading ? (
+        <span
+          className="h-4 w-4 animate-spin rounded-full border-2 border-white/40 border-t-white"
+          aria-hidden="true"
+        />
+      ) : (
+        children
+      )}
     </motion.button>
   )
 })

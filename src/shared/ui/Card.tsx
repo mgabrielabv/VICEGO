@@ -1,14 +1,16 @@
 import { motion, type HTMLMotionProps } from 'framer-motion'
 import { cn } from '../lib/cn'
 
-type Props = HTMLMotionProps<'div'>
+type Props = HTMLMotionProps<'div'> & { interactive?: boolean }
 
-export function Card({ className, children, ...props }: Props) {
+export function Card({ className, children, interactive = false, ...props }: Props) {
   return (
     <motion.div
-      whileHover={{ rotateX: 2, rotateY: -2, y: -2 }}
-      transition={{ type: 'spring', stiffness: 250, damping: 20 }}
-      className={cn('glass rounded-card p-4 md:p-5', className)}
+      className={cn(
+        'rounded-card bg-app-surface border border-app-border shadow-card',
+        interactive && 'transition-[transform,box-shadow] duration-200 ease-out hover:-translate-y-0.5 hover:shadow-elevated',
+        className,
+      )}
       {...props}
     >
       {children}

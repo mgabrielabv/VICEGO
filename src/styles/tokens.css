@@ -1,36 +1,126 @@
+/* VICE design tokens — shared system with product-specific accents. */
+
 :root {
-  --vice-pink: #ff2e93;
-  --vice-cyan: #00e5ff;
-  --vice-orange: #ff8a3d;
+  color-scheme: dark;
+
+  /* Brand primitives */
+  --go-pink: #ff3d91;
+  --go-coral: #ff6b78;
+  --go-aqua: #28d8d0;
+  --go-deep: #111323;
+  --rides-purple: #a855f7;
+  --rides-violet: #7c3aed;
+  --rides-magenta: #e65aae;
+  --rides-midnight: #10101b;
+
+  /* Semantic product tokens (default: ViceGO) */
+  --accent: var(--go-pink);
+  --accent-strong: var(--go-coral);
+  --accent-2: var(--go-aqua);
+  --app-bg: var(--go-deep);
+  --app-surface: #191b2e;
+  --app-elevated: #22243a;
+  --app-text: #f7f8fc;
+  --app-muted: #a7abc2;
+  --app-border: rgba(255, 255, 255, 0.1);
+  --app-border-strong: rgba(255, 255, 255, 0.16);
+
+  --vice-success: #2dd4a7;
+  --vice-danger: #ff5470;
+  --vice-warning: #ffb454;
+
+  /* Legacy aliases kept so existing screens keep working during the redesign */
+  --vice-pink: var(--accent);
+  --vice-cyan: var(--accent-2);
+  --vice-orange: var(--accent-strong);
   --vice-yellow: #ffd23f;
-  --vice-violet: #2b0a4a;
-  --vice-bg: #0b0614;
-  --vice-text: #f5f0ff;
-  --vice-muted: #a89cc4;
-  --vice-success: #2bffb0;
-  --vice-danger: #ff4d6d;
-  --glow: var(--vice-pink);
+  --vice-violet: var(--rides-purple);
+  --vice-bg: var(--app-bg);
+  --vice-surface: var(--app-surface);
+  --vice-text: var(--app-text);
+  --vice-muted: var(--app-muted);
+  --glow: var(--accent);
+
+  /* Typography */
+  --vice-font: 'Outfit', Inter, system-ui, -apple-system, sans-serif;
+  --text-xs: 12px;
+  --text-sm: 14px;
+  --text-base: 16px;
+  --text-lg: 18px;
+  --text-xl: 22px;
+  --text-2xl: 28px;
+  --text-3xl: 36px;
+
+  /* Spacing (4px base) */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+  --space-12: 48px;
+
+  /* Radii */
+  --radius-sm: 10px;
   --radius-input: 12px;
   --radius-card: 20px;
   --radius-sheet: 28px;
   --radius-chip: 999px;
-  color-scheme: dark;
+
+  /* Elevation — quiet, never heavy */
+  --shadow-sm: 0 1px 2px rgba(8, 9, 20, 0.24);
+  --shadow-card: 0 10px 30px rgba(8, 9, 20, 0.22);
+  --shadow-elevated: 0 24px 60px rgba(8, 9, 20, 0.34);
+  --shadow-accent: 0 10px 28px color-mix(in srgb, var(--accent) 22%, transparent);
+
+  --motion-fast: 160ms;
+  --motion-base: 240ms;
+  --motion-slow: 380ms;
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+[data-app='rides'] {
+  --accent: var(--rides-purple);
+  --accent-strong: var(--rides-magenta);
+  --accent-2: var(--rides-violet);
+  --app-bg: var(--rides-midnight);
+  --app-surface: #191929;
+  --app-elevated: #24243a;
+  --app-text: #f6f5fa;
+  --app-muted: #a5a2b7;
 }
 
 [data-theme='light'] {
-  --vice-bg: #fff6e9;
-  --vice-text: #1a1025;
-  --vice-muted: #5b4d6e;
-  --vice-violet: #f2e6ff;
   color-scheme: light;
+  --app-bg: #f7f8fc;
+  --app-surface: #ffffff;
+  --app-elevated: #ffffff;
+  --app-text: #171827;
+  --app-muted: #777b8d;
+  --app-border: rgba(23, 24, 39, 0.09);
+  --app-border-strong: rgba(23, 24, 39, 0.16);
+  --shadow-sm: 0 1px 2px rgba(23, 24, 39, 0.05);
+  --shadow-card: 0 10px 30px rgba(23, 24, 39, 0.07);
+  --shadow-elevated: 0 24px 60px rgba(23, 24, 39, 0.1);
+}
+
+[data-theme='light'][data-app='rides'] {
+  --app-bg: #f6f5fa;
+  --app-text: #171522;
+  --app-muted: #777487;
 }
 
 @media (prefers-color-scheme: light) {
-  :root:not([data-theme='dark']) {
-    --vice-bg: #fff6e9;
-    --vice-text: #1a1025;
-    --vice-muted: #5b4d6e;
-    --vice-violet: #f2e6ff;
+  :root:not([data-theme='dark']):not([data-theme='light']) {
     color-scheme: light;
+    --app-bg: #f7f8fc;
+    --app-surface: #ffffff;
+    --app-elevated: #ffffff;
+    --app-text: #171827;
+    --app-muted: #777b8d;
+    --app-border: rgba(23, 24, 39, 0.09);
+    --app-border-strong: rgba(23, 24, 39, 0.16);
   }
 }

@@ -18,7 +18,7 @@ export const authHandlers = [
       ok: true,
       user: {
         id: 'u1',
-        name: 'Vice User',
+        name: 'Jason Duval',
         email: isEmail ? contact : 'user@vice.app',
         phone: isEmail ? undefined : contact,
       },

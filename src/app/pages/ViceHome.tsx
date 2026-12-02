@@ -11,12 +11,8 @@ import { useAppStore } from '../../shared/stores/appStore'
 import { useSessionStore } from '../../shared/stores/sessionStore'
 import { useRidesStore } from '../../features/viceRides/store'
 import { useAppSwitch } from '../switch/useAppSwitch'
-
-const panelPhoto = (id: string, width = 900) =>
-  `https://images.unsplash.com/${id}?auto=format&fit=crop&w=${width}&q=75`
-
-const goPanelImage = panelPhoto('photo-1504674900247-0877df9cc836')
-const ridesPanelImage = panelPhoto('photo-1519501025264-65ba15a82390')
+import goBanner from '../../assets/brand/gobanner.png'
+import ridesBanner from '../../assets/brand/ridesbanner.png'
 
 export default function ViceHome() {
   const reduced = useReducedMotion()
@@ -40,8 +36,8 @@ export default function ViceHome() {
     }
   }, [])
 
-  const firstName = user?.name?.trim().split(/\s+/)[0] ?? 'VICE'
-  const initials = (user?.name ?? 'VICE')
+  const firstName = user?.name?.trim().split(/\s+/)[0] ?? 'Jason'
+  const initials = (user?.name ?? 'Jason')
     .split(/\s+/)
     .map((part) => part[0])
     .join('')
@@ -106,7 +102,7 @@ export default function ViceHome() {
           >
             <div className="relative h-36 w-full overflow-hidden md:h-44">
               <img
-                src={goPanelImage}
+                src={goBanner}
                 alt="Comida recién preparada lista para delivery"
                 loading="lazy"
                 decoding="async"
@@ -139,7 +135,7 @@ export default function ViceHome() {
           >
             <div className="relative h-36 w-full overflow-hidden md:h-44">
               <img
-                src={ridesPanelImage}
+                src={ridesBanner}
                 alt="Avenida de la ciudad de noche con luces de neón"
                 loading="lazy"
                 decoding="async"
@@ -153,7 +149,7 @@ export default function ViceHome() {
             <div className="flex flex-1 items-end justify-between gap-4 p-5 pt-2">
               <div className="flex flex-col gap-1.5">
                 <img src={logoRides} alt="ViceRides" className="h-10 w-auto self-start object-contain" />
-                <p className="text-sm leading-snug text-[#b8b2cc]">La ciudad es tuya.</p>
+                <p className="text-sm leading-snug text-[#b8b2cc]">Movilidad inmediata, la ciudad es tuya.</p>
               </div>
               <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-[#A855F7] text-white shadow-[0_8px_20px_rgba(168,85,247,0.4)] transition-transform duration-300 group-hover:translate-x-0.5">
                 <ArrowRight size={19} aria-hidden="true" />

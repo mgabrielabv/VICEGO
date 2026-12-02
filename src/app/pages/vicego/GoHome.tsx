@@ -20,7 +20,6 @@ import {
   CoachMarks,
   ErrorState,
   GoOffersIcon,
-  InstallBanner,
   Skeleton,
   type CoachStep,
 } from '../../../shared/ui'
@@ -149,18 +148,18 @@ export default function GoHome() {
   const nearby = useMemo(() => items.filter((r) => r.etaMax <= 30).slice(0, 4), [items])
   const mostOrdered = useMemo(() => [...items].sort((a, b) => b.rating - a.rating).slice(0, 6), [items])
   const hero = items.find((r) => r.promo) ?? items[0]
-  const firstName = user?.name?.trim().split(/\s+/)[0] ?? 'VICE'
+  const firstName = user?.name?.trim().split(/\s+/)[0] ?? 'Jason'
   const address = savedPlaces[0]?.line1 ?? 'Elige tu dirección'
 
   return (
     <div className="min-h-full">
-      <div className="mx-auto max-w-md px-4 pb-2 pt-1 md:max-w-6xl md:px-8 md:pt-4">
-        <InstallBanner />
-
+      <div className="mx-auto max-w-md px-4 pb-2 pt-4 md:max-w-6xl md:px-8 md:pt-6">
         {/* Greeting & address selector */}
-        <header className="mt-3 flex items-center justify-between gap-3 md:mt-5">
-          <div className="flex min-w-0 flex-col">
-            <span className="text-xs text-app-muted">Hola, {firstName}</span>
+        <header className="flex items-center justify-between gap-3">
+          <div className="flex min-w-0 flex-col gap-1">
+            <h1 className="font-display text-2xl leading-tight tracking-[0.01em] text-app-text md:text-3xl">
+              Hola, {firstName}
+            </h1>
             <Link
               to="/profile/addresses"
               className="inline-flex min-w-0 items-center gap-1 text-app-text transition-colors hover:text-app-accent"
@@ -205,9 +204,9 @@ export default function GoHome() {
                 <span className="rounded-full bg-app-accent px-2.5 py-1 text-[11px] font-semibold text-white">
                   Sunset Hour · 25% OFF
                 </span>
-                <h1 className="font-display text-2xl leading-tight text-white md:text-3xl">
+                <h2 className="font-display text-2xl leading-tight text-white md:text-3xl">
                   Combos de atardecer en {hero.name}
-                </h1>
+                </h2>
                 <Link
                   to={`/go/restaurant/${hero.id}`}
                   className="inline-flex items-center gap-1.5 rounded-full bg-white px-4 py-2 text-sm font-semibold text-[#171323] transition-colors hover:bg-white/90"

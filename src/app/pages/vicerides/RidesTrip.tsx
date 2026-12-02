@@ -52,7 +52,6 @@ export default function RidesTrip() {
   const setLiveActivity = useAppStore((s) => s.setLiveActivity)
   const [rating, setRating] = useState(0)
   const [ratingSaved, setRatingSaved] = useState(false)
-  const [contactNotice, setContactNotice] = useState('')
 
   const {
     data: trip,
@@ -126,10 +125,6 @@ export default function RidesTrip() {
 
   const current = trip
   const driverPos = current.driver ? ([current.driver.lat, current.driver.lng] as [number, number]) : route[0]
-  const showContactNotice = (msg: string) => {
-    setContactNotice(msg)
-    window.setTimeout(() => setContactNotice(''), 2500)
-  }
 
   return (
     <div className="p-4 md:p-6 grid lg:grid-cols-[400px,1fr] gap-4 lg:gap-6 min-h-[calc(100dvh-8rem)]">
@@ -193,27 +188,6 @@ export default function RidesTrip() {
                 <span className="text-app-muted font-normal">· ★ {current.driver.rating}</span>
               </div>
               <div className="text-sm text-app-muted">{current.driver.vehicle} · {current.driver.color} · {current.driver.plate}</div>
-              <div className="flex flex-wrap gap-2 pt-1">
-                <Button
-                  size="sm"
-                  variant="secondary"
-                  title="No disponible en esta versión"
-                  onClick={() => showContactNotice('Llamadas no disponibles en esta versión.')}
-                >
-                  Llamar
-                </Button>
-                <Button
-                  size="sm"
-                  variant="ghost"
-                  title="No disponible en esta versión"
-                  onClick={() => showContactNotice('Chat no disponible en esta versión.')}
-                >
-                  Chat
-                </Button>
-              </div>
-              {contactNotice && (
-                <p className="text-xs text-app-muted" role="status">{contactNotice}</p>
-              )}
             </div>
           )}
 

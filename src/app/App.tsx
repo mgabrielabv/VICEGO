@@ -1,7 +1,6 @@
 import { AnimatePresence } from 'framer-motion'
-import { lazy, Suspense, useEffect } from 'react'
+import { lazy, Suspense } from 'react'
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom'
-import { trackAppVisitOnce } from '../shared/lib/useInstallPrompt'
 import { useAppStore } from '../shared/stores/appStore'
 import { useSessionStore } from '../shared/stores/sessionStore'
 import { GoShell } from './shells/GoShell'
@@ -139,10 +138,6 @@ function Routed() {
 }
 
 export default function App() {
-  useEffect(() => {
-    trackAppVisitOnce()
-  }, [])
-
   return (
     <BrowserRouter
       future={{

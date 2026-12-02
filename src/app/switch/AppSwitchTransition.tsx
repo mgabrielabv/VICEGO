@@ -34,9 +34,10 @@ export function AppSwitchTransition({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (currentApp) {
       applyAppMeta(currentApp)
+      setLastProduct(currentApp)
       setLastRoute(currentApp, location.pathname + location.search)
     }
-  }, [currentApp, location.pathname, location.search, setLastRoute])
+  }, [currentApp, location.pathname, location.search, setLastProduct, setLastRoute])
 
   const clearTimer = useCallback(() => {
     if (timer.current !== null) {

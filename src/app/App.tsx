@@ -1,7 +1,6 @@
 import { AnimatePresence } from 'framer-motion'
-import { lazy, Suspense, useCallback, useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect } from 'react'
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom'
-import { Loader, Splash } from '../shared/brand'
 import { trackAppVisitOnce } from '../shared/lib/useInstallPrompt'
 import { useAppStore } from '../shared/stores/appStore'
 import { useSessionStore } from '../shared/stores/sessionStore'
@@ -38,8 +37,15 @@ const RidesHome = lazy(() => import('./pages/vicerides/RidesHome'))
 const RidesTrip = lazy(() => import('./pages/vicerides/RidesTrip'))
 const RidesHistory = lazy(() => import('./pages/vicerides/RidesHistory'))
 
-function Fallback() {
-  return <div className="min-h-screen flex items-center justify-center"><Loader variant="ride" /></div>
+/** Lightweight route fallback: a thin progress line instead of a splash animation. */
+function RouteFallback() {
+  return (
+    <div className="min-h-[60vh] w-full" role="status" aria-label="Cargando contenido">
+      <div className="fixed inset-x-0 top-0 z-50 h-0.5 overflow-hidden bg-app-elevated">
+        <div className="h-full w-1/3 animate-[vice-progress_1.1s_ease-in-out_infinite] rounded-full bg-app-accent" />
+      </div>
+    </div>
+  )
 }
 
 type LocationState = { from?: { pathname?: string; search?: string } } | null
@@ -61,7 +67,7 @@ function ViceRoot() {
 
 function SharedShell() {
   const lastProduct = useAppStore((s) => s.lastProduct)
-  return lastProduct === 'rides' ? <RidesShell /> : <GoShell />
+  return lastProduct === 'rides' ? <RidesShell forceDark /> : <GoShell />
 }
 
 function AuthGate({ children }: { children: JSX.Element }) {
@@ -86,7 +92,7 @@ function OnboardingGate({ children }: { children: JSX.Element }) {
 function Routed() {
   const location = useLocation()
   const content = (
-    <Suspense fallback={<Fallback />}>
+    <Suspense fallback={<RouteFallback />}>
       <AnimatePresence mode="wait" initial={false}>
         <Routes location={location} key={location.pathname}>
           <Route path="/" element={<PageTransition><ViceRoot /></PageTransition>} />
@@ -133,21 +139,9 @@ function Routed() {
 }
 
 export default function App() {
-  const [showSplash, setShowSplash] = useState(true)
-  const [splashVariant, setSplashVariant] = useState<'go' | 'rides'>('go')
-  const sessionHydrated = useSessionStore((s) => s._hasHydrated)
-  const appHydrated = useAppStore((s) => s._hasHydrated)
-  const done = useCallback(() => setShowSplash(false), [])
-
   useEffect(() => {
     trackAppVisitOnce()
-    const path = window.location.pathname
-    if (path.startsWith('/rides')) setSplashVariant('rides')
-    else if (path.startsWith('/go')) setSplashVariant('go')
-    else setSplashVariant(useAppStore.getState().lastProduct)
   }, [])
-
-  const hydrated = sessionHydrated && appHydrated
 
   return (
     <BrowserRouter
@@ -156,8 +150,7 @@ export default function App() {
         v7_relativeSplatPath: true,
       }}
     >
-      {(showSplash || !hydrated) && <Splash onDone={done} variant={splashVariant} />}
-      {!showSplash && hydrated && <Routed />}
+      <Routed />
       <ReloadPrompt />
     </BrowserRouter>
   )

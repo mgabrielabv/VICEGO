@@ -208,6 +208,7 @@ export function ShellLayout({ app, nav, forceDark = false }: Props) {
       </nav>
 
       <LiveActivityPill app={app} />
+      <div id="vice-overlay-root" />
     </div>
   )
 }

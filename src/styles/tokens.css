@@ -126,7 +126,8 @@
 }
 
 /* ViceRides product screens are always midnight, matching the Stitch references,
-   regardless of the global light/dark preference. Shared account screens stay light. */
+   regardless of the global light/dark preference. Shared account screens inherit
+   the same midnight theme when opened from ViceRides. */
 [data-app='rides'][data-rides-dark] {
   color-scheme: dark;
 

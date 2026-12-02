@@ -21,7 +21,7 @@ export function ProductMark({ variant, compact = false, className }: Props) {
         src={isGo ? logoGo : logoRides}
         alt={isGo ? 'ViceGO' : 'ViceRides'}
         decoding="async"
-        className={cn('w-auto object-contain', compact ? 'h-[18px]' : 'h-6')}
+        className={cn('w-auto object-contain', compact ? 'h-[22px]' : 'h-[30px]')}
       />
     </span>
   )

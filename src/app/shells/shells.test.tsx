@@ -55,9 +55,25 @@ describe('app shells', () => {
       </AppSwitchContext.Provider>,
     )
     expect(document.querySelector('[data-app="rides"]')).toBeTruthy()
+    expect(document.querySelector('[data-rides-dark]')).toBeNull()
     expect(document.querySelector('nav[aria-label="Principal ViceRides"]')).toBeTruthy()
     expect(document.title).toBe(appMeta.rides.title)
     expect(document.querySelector('meta[name="theme-color"]')?.getAttribute('content')).toBe(appMeta.rides.themeColor)
+  })
+
+  it('RidesShell forceDark mantiene la experiencia ViceRides en midnight', () => {
+    render(
+      <AppSwitchContext.Provider value={switchCtx}>
+        <MemoryRouter initialEntries={['/rides']} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+          <Routes>
+            <Route path="/rides" element={<RidesShell forceDark />}>
+              <Route index element={<div>RIDES_HOME</div>} />
+            </Route>
+          </Routes>
+        </MemoryRouter>
+      </AppSwitchContext.Provider>,
+    )
+    expect(document.querySelector('[data-app="rides"][data-rides-dark="true"]')).toBeTruthy()
   })
 
   it('applyAppMeta cambia título y theme-color', () => {

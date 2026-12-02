@@ -20,7 +20,7 @@ export const appMeta = {
   },
   rides: {
     title: 'ViceRides',
-    themeColor: '#F5F3FA',
+    themeColor: '#090817',
     accent: '#7C3AED',
     accentAlt: '#A855F7',
   },

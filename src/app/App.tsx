@@ -107,7 +107,7 @@ function Routed() {
               <Route path="orders" element={<PageTransition><GoOrders /></PageTransition>} />
             </Route>
 
-            <Route path="/rides" element={<RidesShell />}>
+            <Route path="/rides" element={<RidesShell forceDark />}>
               <Route index element={<PageTransition><RidesHome /></PageTransition>} />
               <Route path="trip/:id" element={<PageTransition><RidesTrip /></PageTransition>} />
               <Route path="history" element={<PageTransition><RidesHistory /></PageTransition>} />

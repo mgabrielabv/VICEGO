@@ -24,9 +24,11 @@ export type ShellNavItem = {
 type Props = {
   app: Product
   nav: ShellNavItem[]
+  /** Keeps the product experience in its own theme instead of following the global one. */
+  forceDark?: boolean
 }
 
-export function ShellLayout({ app, nav }: Props) {
+export function ShellLayout({ app, nav, forceDark = false }: Props) {
   useTrackRoute(app)
   const reduced = useReducedMotion()
   const isDesktop = useMediaQuery('(min-width: 768px)')
@@ -35,9 +37,16 @@ export function ShellLayout({ app, nav }: Props) {
   const tween = reduced ? { duration: 0 } : { type: 'spring' as const, stiffness: 320, damping: 32 }
 
   return (
-    <div data-app={app} className="min-h-screen bg-app-bg text-app-text">
+    <div
+      data-app={app}
+      data-rides-dark={app === 'rides' && forceDark ? 'true' : undefined}
+      className="min-h-screen bg-app-bg text-app-text"
+    >
       <motion.aside
-        className="fixed inset-y-0 left-0 z-20 hidden flex-col bg-app-surface/95 shadow-card backdrop-blur-xl md:flex dark:border-r dark:border-app-border"
+        className={cn(
+          'fixed inset-y-0 left-0 z-20 hidden flex-col bg-app-surface/95 shadow-card backdrop-blur-xl md:flex dark:border-r dark:border-app-border',
+          forceDark && 'border-r border-app-border',
+        )}
         animate={{ width: sidebarWidth }}
         initial={false}
         transition={tween}
@@ -156,7 +165,10 @@ export function ShellLayout({ app, nav }: Props) {
       </motion.div>
 
       <nav
-        className="fixed bottom-0 left-0 right-0 z-30 grid bg-app-surface/95 shadow-[0_-4px_24px_rgba(23,24,39,0.06)] backdrop-blur-xl pb-[env(safe-area-inset-bottom)] md:hidden dark:border-t dark:border-app-border"
+        className={cn(
+          'fixed bottom-0 left-0 right-0 z-30 grid bg-app-surface/95 shadow-[0_-4px_24px_rgba(23,24,39,0.06)] backdrop-blur-xl pb-[env(safe-area-inset-bottom)] md:hidden dark:border-t dark:border-app-border',
+          forceDark && 'border-t border-app-border',
+        )}
         style={{ gridTemplateColumns: `repeat(${nav.length}, minmax(0, 1fr))` }}
         aria-label={`Principal ${app === 'go' ? 'ViceGO' : 'ViceRides'}`}
       >

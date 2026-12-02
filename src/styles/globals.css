@@ -95,6 +95,32 @@
   }
 }
 
+/* Midnight map treatment for ViceRides: only the raster tiles are inverted so
+   markers, routes and popups keep their brand colors. */
+[data-rides-dark] .leaflet-tile-pane {
+  filter: invert(1) hue-rotate(180deg) brightness(0.74) contrast(1.02) saturate(0.62);
+}
+
+[data-rides-dark] .leaflet-control-attribution {
+  background: rgba(9, 8, 23, 0.82);
+  color: var(--app-muted);
+}
+
+[data-rides-dark] .leaflet-control-attribution a {
+  color: var(--app-text);
+}
+
+[data-rides-dark] .leaflet-bar {
+  border-color: var(--app-border-strong);
+}
+
+[data-rides-dark] .leaflet-bar a,
+[data-rides-dark] .leaflet-bar a:hover {
+  background: var(--app-surface);
+  border-color: var(--app-border-strong);
+  color: var(--app-text);
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

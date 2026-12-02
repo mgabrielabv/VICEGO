@@ -6,7 +6,7 @@ import {
 } from '../../shared/ui'
 import { ShellLayout, type ShellNavItem } from './ShellLayout'
 
-export function RidesShell() {
+export function RidesShell({ forceDark = false }: { forceDark?: boolean }) {
   const nav: ShellNavItem[] = [
     { key: 'travel', to: '/rides', label: 'Viajar', icon: RidesCarIcon, end: true },
     { key: 'activity', to: '/rides/history', label: 'Actividad', icon: RidesHistoryIcon, end: true },
@@ -14,5 +14,5 @@ export function RidesShell() {
     { key: 'profile', to: '/profile', label: 'Perfil', icon: RidesProfileIcon },
   ]
 
-  return <ShellLayout app="rides" nav={nav} />
+  return <ShellLayout app="rides" nav={nav} forceDark={forceDark} />
 }

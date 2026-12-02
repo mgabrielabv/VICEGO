@@ -125,6 +125,32 @@
   --app-muted: #a5a2b7;
 }
 
+/* ViceRides product screens are always midnight, matching the Stitch references,
+   regardless of the global light/dark preference. Shared account screens stay light. */
+[data-app='rides'][data-rides-dark] {
+  color-scheme: dark;
+
+  --accent: var(--rides-purple);
+  --accent-strong: var(--rides-magenta);
+  --accent-2: var(--rides-violet);
+  --app-bg: #090817;
+  --app-surface: #171323;
+  --app-elevated: #201a30;
+  --app-text: #f6f5fa;
+  --app-muted: #a5a2b7;
+  --app-border: rgba(255, 255, 255, 0.09);
+  --app-border-strong: rgba(255, 255, 255, 0.16);
+
+  --vice-success: #2dd4a7;
+  --vice-danger: #ff5470;
+  --vice-warning: #ffb454;
+
+  --shadow-sm: 0 2px 8px rgba(5, 4, 14, 0.35);
+  --shadow-card: 0 18px 40px rgba(5, 4, 14, 0.45);
+  --shadow-elevated: 0 28px 70px rgba(5, 4, 14, 0.55);
+  --shadow-accent: 0 12px 30px color-mix(in srgb, var(--accent) 34%, transparent);
+}
+
 /* VICE ecosystem home — always midnight, independent of the active product theme. */
 [data-vice-home] {
   color-scheme: dark;

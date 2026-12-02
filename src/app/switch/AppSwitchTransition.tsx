@@ -130,6 +130,7 @@ export function AppSwitchTransition({ children }: { children: ReactNode }) {
         {phase !== 'idle' && (
           <motion.div
             data-app={overlayApp}
+            data-rides-dark={overlayApp === 'rides' ? 'true' : undefined}
             className="fixed inset-0 z-[100] flex items-center justify-center bg-app-bg text-app-text"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}

@@ -8,7 +8,7 @@ const svg = await fs.readFile(svgPath)
 
 async function gen(out, size, opts = {}) {
   await sharp(svg, { density: 512 })
-    .resize(size, size, { fit: 'contain', background: { r: 11, g: 6, b: 20, alpha: 1 } })
+    .resize(size, size, { fit: 'contain', background: { r: 17, g: 19, b: 35, alpha: 1 } })
     .png()
     .toFile(out)
   console.log('wrote', path.relative(root, out))
@@ -23,11 +23,11 @@ await gen(path.join(root, 'public/icons/apple-touch-icon.png'), 180)
 const maskSize = 512
 const inner = Math.round(maskSize * 0.6)
 const innerPng = await sharp(svg, { density: 512 })
-  .resize(inner, inner, { fit: 'contain', background: { r: 11, g: 6, b: 20, alpha: 1 } })
+  .resize(inner, inner, { fit: 'contain', background: { r: 17, g: 19, b: 35, alpha: 1 } })
   .png()
   .toBuffer()
 await sharp({
-  create: { width: maskSize, height: maskSize, channels: 4, background: { r: 11, g: 6, b: 20, alpha: 1 } },
+  create: { width: maskSize, height: maskSize, channels: 4, background: { r: 17, g: 19, b: 35, alpha: 1 } },
 })
   .composite([{ input: innerPng, gravity: 'center' }])
   .png()

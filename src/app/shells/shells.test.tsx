@@ -37,6 +37,7 @@ describe('app shells', () => {
       </AppSwitchContext.Provider>,
     )
     expect(document.querySelector('[data-app="go"]')).toBeTruthy()
+    expect(document.querySelector('nav[aria-label="Principal ViceGO"]')).toBeTruthy()
     expect(document.title).toBe(appMeta.go.title)
     expect(document.querySelector('meta[name="theme-color"]')?.getAttribute('content')).toBe(appMeta.go.themeColor)
   })
@@ -54,6 +55,7 @@ describe('app shells', () => {
       </AppSwitchContext.Provider>,
     )
     expect(document.querySelector('[data-app="rides"]')).toBeTruthy()
+    expect(document.querySelector('nav[aria-label="Principal ViceRides"]')).toBeTruthy()
     expect(document.title).toBe(appMeta.rides.title)
     expect(document.querySelector('meta[name="theme-color"]')?.getAttribute('content')).toBe(appMeta.rides.themeColor)
   })

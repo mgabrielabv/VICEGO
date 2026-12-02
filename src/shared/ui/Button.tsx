@@ -16,7 +16,7 @@ type Props = Omit<HTMLMotionProps<'button'>, 'children'> & {
 const variants: Record<Variant, string> = {
   primary: 'bg-app-accent text-white shadow-accent hover:brightness-105',
   secondary:
-    'bg-app-surface text-app-text border border-app-border-strong hover:border-app-accent/60 hover:bg-app-elevated',
+    'bg-app-surface text-app-text shadow-card hover:bg-app-elevated/80 dark:border dark:border-app-border-strong',
   ghost: 'bg-transparent text-app-text hover:bg-app-text/[0.06]',
 }
 

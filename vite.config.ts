@@ -9,12 +9,12 @@ export default defineConfig({
       registerType: 'prompt',
       includeAssets: ['icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-512.png', 'icons/apple-touch-icon.png'],
       manifest: {
-        name: 'ViceGO & ViceRides',
-        short_name: 'Vice',
-        description: 'Pide comida y viajes con estilo Vice.',
+        name: 'VICE — Comida y viajes',
+        short_name: 'VICE',
+        description: 'Pide comida y viajes desde una sola cuenta.',
         display: 'standalone',
-        theme_color: '#0B0614',
-        background_color: '#0B0614',
+        theme_color: '#111323',
+        background_color: '#111323',
         orientation: 'portrait-primary',
         start_url: '/',
         icons: [

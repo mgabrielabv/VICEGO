@@ -17,7 +17,7 @@ export function Tabs({ tabs, active, onChange, className }: Props) {
   return (
     <div
       className={cn(
-        'inline-flex gap-1 p-1 rounded-chip bg-app-surface border border-app-border',
+        'inline-flex gap-1 p-1 rounded-chip bg-app-elevated shadow-sm',
         className,
       )}
       role="tablist"
@@ -31,14 +31,14 @@ export function Tabs({ tabs, active, onChange, className }: Props) {
             aria-selected={isActive}
             onClick={() => onChange(tab.id)}
             className={cn(
-              'relative px-4 py-2 text-sm rounded-chip transition-colors duration-200',
+              'relative px-4 py-2 text-sm font-medium rounded-chip transition-colors duration-200',
               isActive ? 'text-app-text' : 'text-app-muted hover:text-app-text',
             )}
           >
             {isActive && (
               <motion.span
                 layoutId="tab-pill"
-                className="absolute inset-0 rounded-chip bg-app-elevated border border-app-border-strong shadow-sm"
+                className="absolute inset-0 rounded-chip bg-app-surface shadow-sm"
                 transition={
                   reduced ? { duration: 0 } : { type: 'spring', stiffness: 420, damping: 32 }
                 }

@@ -34,12 +34,12 @@ export const Input = forwardRef<HTMLInputElement, Props>(function Input(
           aria-invalid={error ? true : undefined}
           aria-describedby={error && inputId ? `${inputId}-error` : undefined}
           className={cn(
-            'w-full h-12 rounded-input bg-app-surface border border-app-border-strong px-4 text-base text-app-text',
-            'placeholder:text-app-muted outline-none transition-colors duration-200',
-            'focus:border-app-accent focus:shadow-[0_0_0_3px_color-mix(in_srgb,var(--accent)_18%,transparent)]',
+            'w-full h-12 rounded-input bg-app-elevated border border-transparent px-4 text-base text-app-text',
+            'placeholder:text-app-muted outline-none transition-all duration-200',
+            'focus:bg-app-surface focus:border-app-accent focus:shadow-[0_0_0_3px_color-mix(in_srgb,var(--accent)_16%,transparent)]',
             leading ? 'pl-11' : undefined,
             trailing ? 'pr-11' : undefined,
-            error && 'border-app-danger',
+            error && 'border-app-danger bg-app-surface',
             className,
           )}
           {...props}

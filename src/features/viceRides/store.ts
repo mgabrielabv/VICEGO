@@ -9,6 +9,8 @@ type RidesState = {
   setActiveTrip: (t: Trip | null) => void
   upsertTrip: (t: Trip) => void
   addHistory: (t: Trip) => void
+  addSavedPlace: (place: Address) => void
+  removeSavedPlace: (id: string) => void
 }
 
 export const useRidesStore = create<RidesState>()(
@@ -30,6 +32,14 @@ export const useRidesStore = create<RidesState>()(
         })
       },
       addHistory: (t) => set((s) => ({ history: [t, ...s.history.filter((h) => h.id !== t.id)] })),
+      addSavedPlace: (place) =>
+        set((s) => ({
+          savedPlaces: [place, ...s.savedPlaces.filter((p) => p.id !== place.id)],
+        })),
+      removeSavedPlace: (id) =>
+        set((s) => ({
+          savedPlaces: s.savedPlaces.filter((p) => p.id !== id),
+        })),
     }),
     { name: 'vice-rides' },
   ),

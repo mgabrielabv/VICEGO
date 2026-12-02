@@ -5,16 +5,14 @@ import { useReducedMotion } from '../../shared/hooks/useReducedMotion'
 export function PageTransition({ children }: { children: ReactNode }) {
   const reduced = useReducedMotion()
   if (reduced) return <>{children}</>
+
   return (
     <motion.div
-      initial={{ clipPath: 'polygon(0 0, 0 0, 0 100%, 0 100%)', opacity: 0.85 }}
-      animate={{ clipPath: 'polygon(0 0, 120% 0, 100% 100%, 0 100%)', opacity: 1 }}
-      exit={{ clipPath: 'polygon(100% 0, 100% 0, 100% 100%, 100% 100%)', opacity: 0.85 }}
-      transition={{ duration: 0.35, ease: 'easeInOut' }}
-      className="min-h-screen"
-      style={{
-        backgroundImage: 'linear-gradient(135deg, rgba(43,10,74,0.15), rgba(255,46,147,0.08), rgba(255,138,61,0.08))',
-      }}
+      initial={{ opacity: 0, y: 8 }}
+      animate={{ opacity: 1, y: 0 }}
+      exit={{ opacity: 0, y: -8 }}
+      transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
+      className="min-h-full"
     >
       {children}
     </motion.div>

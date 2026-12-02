@@ -33,7 +33,7 @@ export function ToastViewport({
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, y: 8 }}
               transition={{ duration: 0.2 }}
-              className="flex items-center gap-3 rounded-card bg-app-surface border border-app-border-strong px-4 py-3 text-sm text-app-text shadow-elevated"
+              className="flex items-center gap-3 rounded-card bg-app-surface px-4 py-3 text-sm text-app-text shadow-elevated dark:border dark:border-app-border-strong"
               role="status"
             >
               <Icon size={17} className={cn('shrink-0', tone.className)} aria-hidden="true" />

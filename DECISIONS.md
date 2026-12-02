@@ -11,3 +11,9 @@
 - **MSW**: handlers mockeados con latencia simulada y progresión temporal de estados (pedido/viaje) para flujos end-to-end sin backend real.
 - **Auditoría de dependencias**: `npm audit --omit=dev` reporta issues solucionables solo con upgrades mayores (`react-router-dom`/`react-router` 7.x, `zod` 4.x); se documenta y no se fuerza cambio breaking sin confirmación.
 - **Phase 4/5 parciales**: se priorizó integración funcional core, pruebas de dominio y build/lint/test verdes; quedan pendientes optimizaciones profundas, auditorías Lighthouse/a11y exhaustivas y algunas simulaciones/UI avanzadas.
+- **Capa de datos simulada (Base de Datos II)**: actualmente no existe base de datos SQL/backend real. Siguen siendo simulados:
+  - Autenticación y OTP (`123456`) vía MSW (`src/shared/mocks/handlers/auth.ts`) y sesión en `localStorage` (`vice-session`).
+  - Catálogo de restaurantes, menús, cupones (`VICE10`, `GOFREE`), creación/progreso de pedidos y repartidores vía MSW (`src/shared/mocks/handlers/vicego.ts`) + `localStorage` (`vice-cart`).
+  - Lugares, cotización, creación/progreso/cancelación de viajes e historial vía MSW (`src/shared/mocks/handlers/rides.ts`) + `localStorage` (`vice-rides`).
+  - Direcciones guardadas (`vice-rides.savedPlaces`) y métodos de pago locales (`vice-payments` en `localStorage`), además de calificaciones post-pedido/viaje y preferencias (`vice-app`).
+  - Los tipos en `src/features/vicego/types.ts` y `src/features/viceRides/types.ts` y los endpoints `/api/*` se mantuvieron intactos para facilitar el reemplazo futuro por la API y esquema de Base de Datos II.

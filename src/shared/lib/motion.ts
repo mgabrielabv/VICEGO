@@ -14,15 +14,15 @@ export const motionTokens = {
 export const appMeta = {
   go: {
     title: 'ViceGO',
-    themeColor: '#2B0A4A',
-    accent: '#FF8A3D',
-    accentAlt: '#FF2E93',
+    themeColor: '#F8F7FA',
+    accent: '#FF3D91',
+    accentAlt: '#FF6B78',
   },
   rides: {
     title: 'ViceRides',
-    themeColor: '#061226',
-    accent: '#00E5FF',
-    accentAlt: '#7B2FFF',
+    themeColor: '#F5F3FA',
+    accent: '#7C3AED',
+    accentAlt: '#A855F7',
   },
 } as const
 
@@ -31,4 +31,16 @@ export function applyAppMeta(app: 'go' | 'rides') {
   document.title = meta.title
   const theme = document.querySelector('meta[name="theme-color"]')
   if (theme) theme.setAttribute('content', meta.themeColor)
+}
+
+/** Metadata for the shared VICE ecosystem home. */
+export const viceMeta = {
+  title: 'VICE — Comida y viajes',
+  themeColor: '#090817',
+} as const
+
+export function applyViceMeta() {
+  document.title = viceMeta.title
+  const theme = document.querySelector('meta[name="theme-color"]')
+  if (theme) theme.setAttribute('content', viceMeta.themeColor)
 }

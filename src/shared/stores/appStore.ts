@@ -33,7 +33,7 @@ export const useAppStore = create<AppState>()(
   persist(
     (set) => ({
       lastProduct: 'go',
-      theme: 'dark',
+      theme: 'light',
       onboardingDone: false,
       tutorialVersion: 0,
       sidebarCollapsed: false,

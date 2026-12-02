@@ -12,6 +12,13 @@ dist
 dist-ssr
 *.local
 
+# Local-only design references
+/stich/
+DESIGN.md
+
+# Raw logo exports (usable assets are copied into src/assets/brand)
+/logos/
+
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json

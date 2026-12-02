@@ -1,19 +1,32 @@
 import { useQuery } from '@tanstack/react-query'
-import { Search, Star } from 'lucide-react'
+import {
+  ArrowRight,
+  ChevronDown,
+  Coffee,
+  Drumstick,
+  Fish,
+  IceCreamCone,
+  MapPin,
+  Pizza,
+  Salad,
+  Search,
+  Sandwich,
+  Star,
+  UtensilsCrossed,
+} from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import {
-  Chip,
   CoachMarks,
   ErrorState,
-  GoCoffeeIcon,
-  GoFastFoodIcon,
   GoOffersIcon,
   InstallBanner,
   Skeleton,
   type CoachStep,
 } from '../../../shared/ui'
 import { formatMoney } from '../../../shared/lib/format'
+import { useRidesStore } from '../../../features/viceRides/store'
+import { useSessionStore } from '../../../shared/stores/sessionStore'
 import type { Restaurant } from '../../../features/vicego/types'
 
 const steps: CoachStep[] = [
@@ -22,34 +35,95 @@ const steps: CoachStep[] = [
 ]
 
 const categories = [
-  { id: 'Pizza', label: 'Pizza', Icon: GoFastFoodIcon },
-  { id: 'Burgers', label: 'Burgers', Icon: GoFastFoodIcon },
-  { id: 'Sushi', label: 'Sushi', Icon: GoFastFoodIcon },
-  { id: 'Tacos', label: 'Tacos', Icon: GoFastFoodIcon },
-  { id: 'Postres', label: 'Postres', Icon: GoCoffeeIcon },
-]
+  { id: null, label: 'Restaurantes', Icon: UtensilsCrossed },
+  { id: 'Burgers', label: 'Hamburguesas', Icon: Sandwich },
+  { id: 'Pizza', label: 'Pizza', Icon: Pizza },
+  { id: 'Sushi', label: 'Sushi', Icon: Fish },
+  { id: 'Pollo frito', label: 'Pollo', Icon: Drumstick },
+  { id: 'Postres', label: 'Postres', Icon: IceCreamCone },
+  { id: 'Café', label: 'Café', Icon: Coffee },
+  { id: 'Saludable', label: 'Saludable', Icon: Salad },
+] as const
 
-function RestaurantCard({ r }: { r: Restaurant }) {
+function coverStyle(r: Restaurant) {
+  return { backgroundImage: `url(${r.cover})` }
+}
+
+function FavoriteCard({ r }: { r: Restaurant }) {
   return (
     <Link
       to={`/go/restaurant/${r.id}`}
-      className="group block min-w-[260px] overflow-hidden rounded-[20px] border border-app-border bg-app-surface shadow-[0_1px_0_rgba(0,0,0,0.03)] transition-colors hover:border-app-border-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-app-accent/35"
+      className="group w-64 shrink-0 overflow-hidden rounded-card border border-app-border bg-app-surface shadow-card transition-colors hover:border-app-border-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-app-accent/35"
     >
-      <div className="h-36 w-full bg-app-elevated bg-cover bg-center" style={{ backgroundImage: `url(${r.cover})` }} />
-      <div className="space-y-2 p-4">
-        <div className="flex items-start justify-between gap-3">
+      <div className="relative h-32 bg-app-elevated bg-cover bg-center" style={coverStyle(r)}>
+        <span className="absolute left-3 top-3 rounded-full bg-app-accent px-2.5 py-1 text-[11px] font-semibold text-white shadow-sm">
+          {r.promo ?? 'Favorito local'}
+        </span>
+        {!r.isOpen && (
+          <span className="absolute right-3 top-3 rounded-full bg-black/65 px-2.5 py-1 text-[11px] font-semibold text-white">
+            Cerrado
+          </span>
+        )}
+      </div>
+      <div className="space-y-1.5 p-4">
+        <div className="flex items-center justify-between gap-2">
           <h3 className="truncate font-display text-lg tracking-[0.02em] text-app-text">{r.name}</h3>
-          <span className="inline-flex items-center gap-1 text-xs font-medium text-app-text">
-            <Star size={13} className="text-app-accent" aria-hidden="true" /> {r.rating}
+          <span className="inline-flex shrink-0 items-center gap-1 text-sm font-medium tabular-nums text-app-text">
+            <Star size={14} className="text-app-accent" aria-hidden="true" /> {r.rating}
           </span>
         </div>
-        <div className="text-xs uppercase tracking-[0.08em] text-app-muted">{r.cuisine.join(' · ')}</div>
-        <div className="flex items-center justify-between text-sm text-app-text">
+        <p className="truncate text-xs text-app-muted">
+          {r.cuisine.join(' · ')} · {r.etaMin}-{r.etaMax} min ·{' '}
+          {r.deliveryFee === 0 ? 'Envío gratis' : `Envío ${formatMoney(r.deliveryFee)}`}
+        </p>
+      </div>
+    </Link>
+  )
+}
+
+function NearbyRow({ r }: { r: Restaurant }) {
+  return (
+    <Link
+      to={`/go/restaurant/${r.id}`}
+      className="flex items-center gap-4 rounded-card border border-app-border bg-app-surface p-3 shadow-card transition-colors hover:border-app-border-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-app-accent/35"
+    >
+      <div
+        className="h-20 w-20 shrink-0 rounded-input bg-app-elevated bg-cover bg-center"
+        style={coverStyle(r)}
+        aria-hidden="true"
+      />
+      <div className="flex min-w-0 flex-1 flex-col gap-1">
+        <div className="flex items-center justify-between gap-2">
+          <h3 className="truncate font-display text-base tracking-[0.02em] text-app-text">{r.name}</h3>
+          <span className="inline-flex shrink-0 items-center gap-1 text-xs font-medium tabular-nums text-app-text">
+            <Star size={12} className="text-app-accent" aria-hidden="true" /> {r.rating}
+          </span>
+        </div>
+        <p className="truncate text-xs text-app-muted">{r.cuisine.join(' · ')}</p>
+        <div className="flex items-center gap-2 text-xs tabular-nums text-app-muted">
           <span>
             {r.etaMin}-{r.etaMax} min
           </span>
-          <span className="text-app-muted">{r.deliveryFee === 0 ? 'Envío gratis' : `Envío ${formatMoney(r.deliveryFee)}`}</span>
+          <span aria-hidden="true">•</span>
+          <span>{r.deliveryFee === 0 ? 'Envío gratis' : `Envío ${formatMoney(r.deliveryFee)}`}</span>
         </div>
+      </div>
+    </Link>
+  )
+}
+
+function PopularCard({ r }: { r: Restaurant }) {
+  return (
+    <Link
+      to={`/go/restaurant/${r.id}`}
+      className="flex flex-col overflow-hidden rounded-card border border-app-border bg-app-surface shadow-card transition-colors hover:border-app-border-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-app-accent/35"
+    >
+      <div className="h-28 w-full bg-app-elevated bg-cover bg-center" style={coverStyle(r)} aria-hidden="true" />
+      <div className="space-y-1 p-3.5">
+        <h3 className="truncate font-display text-base tracking-[0.02em] text-app-text">{r.name}</h3>
+        <p className="truncate text-xs tabular-nums text-app-muted">
+          {r.cuisine[0]} · {r.etaMin} min · {r.deliveryFee === 0 ? 'Gratis' : formatMoney(r.deliveryFee)}
+        </p>
       </div>
     </Link>
   )
@@ -57,8 +131,9 @@ function RestaurantCard({ r }: { r: Restaurant }) {
 
 export default function GoHome() {
   const navigate = useNavigate()
-  const [cat, setCat] = useState<string | null>(null)
   const [coach, setCoach] = useState(() => !localStorage.getItem('vice-coach-go'))
+  const user = useSessionStore((s) => s.user)
+  const savedPlaces = useRidesStore((s) => s.savedPlaces)
 
   const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ['restaurants', 'home'],
@@ -70,68 +145,99 @@ export default function GoHome() {
   })
 
   const items = useMemo(() => data?.items ?? [], [data])
-  const filtered = useMemo(() => (cat ? items.filter((r) => r.cuisine.includes(cat)) : items), [items, cat])
-  const promos = items.filter((r) => r.promo)
-  const openNow = items.filter((r) => r.isOpen)
-  const heroImage = items[0]?.cover
+  const favorites = useMemo(() => items.filter((r) => r.promo).slice(0, 6), [items])
+  const nearby = useMemo(() => items.filter((r) => r.etaMax <= 30).slice(0, 4), [items])
+  const mostOrdered = useMemo(() => [...items].sort((a, b) => b.rating - a.rating).slice(0, 6), [items])
+  const hero = items.find((r) => r.promo) ?? items[0]
+  const firstName = user?.name?.trim().split(/\s+/)[0] ?? 'VICE'
+  const address = savedPlaces[0]?.line1 ?? 'Elige tu dirección'
 
   return (
     <div className="min-h-full">
-      <div className="mx-auto max-w-6xl px-4 pt-4 md:px-8 md:pt-6">
+      <div className="mx-auto max-w-md px-4 pb-2 pt-1 md:max-w-6xl md:px-8 md:pt-4">
         <InstallBanner />
+
+        {/* Greeting & address selector */}
+        <header className="mt-3 flex items-center justify-between gap-3 md:mt-5">
+          <div className="flex min-w-0 flex-col">
+            <span className="text-xs text-app-muted">Hola, {firstName}</span>
+            <Link
+              to="/profile/addresses"
+              className="inline-flex min-w-0 items-center gap-1 text-app-text transition-colors hover:text-app-accent"
+            >
+              <MapPin size={16} className="shrink-0 text-app-accent" aria-hidden="true" />
+              <span className="truncate text-sm font-semibold">{address}</span>
+              <ChevronDown size={14} className="shrink-0 text-app-muted" aria-hidden="true" />
+            </Link>
+          </div>
+          <Link
+            to="/go/orders"
+            className="hidden shrink-0 rounded-full border border-app-border bg-app-surface px-3 py-1.5 text-xs font-medium text-app-muted transition-colors hover:text-app-text md:inline-flex"
+          >
+            Mis pedidos
+          </Link>
+        </header>
+
+        {/* Search entry */}
+        <button
+          id="go-search-entry"
+          type="button"
+          onClick={() => navigate('/go/search')}
+          className="mt-4 flex w-full items-center gap-3 rounded-full border border-app-border bg-app-surface px-5 py-3.5 text-left shadow-card transition-colors hover:border-app-border-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-app-accent/35"
+        >
+          <Search size={19} className="text-app-accent" aria-hidden="true" />
+          <span className="text-sm text-app-muted">¿Qué se te antoja hoy?</span>
+        </button>
       </div>
 
-      <section
-        id="go-hero"
-        className="relative mx-4 mt-4 overflow-hidden rounded-[28px] border border-app-border bg-app-surface md:mx-8 md:mt-6"
-      >
-        <div className="grid min-h-[360px] md:min-h-[420px] md:grid-cols-[1.05fr_0.95fr]">
-          <div className="relative order-2 flex flex-col justify-center gap-6 p-6 md:order-1 md:p-10 lg:p-14">
-            <p className="text-xs font-medium uppercase tracking-[0.18em] text-app-muted">ViceGO · Comida a domicilio</p>
-            <h1 className="max-w-xl font-display text-4xl leading-[0.95] tracking-[0.02em] text-app-text md:text-5xl lg:text-6xl">
-              Lo que se te antoja, llega caliente.
-            </h1>
-            <p className="max-w-md text-sm leading-relaxed text-app-muted md:text-base">
-              Descubre restaurantes locales en Vice City, pide en minutos y sigue tu pedido.
-            </p>
-            <div className="space-y-4">
-              <button
-                id="go-search-entry"
-                type="button"
-                onClick={() => navigate('/go/search')}
-                className="group flex w-full max-w-xl items-center gap-3 rounded-[20px] border border-app-border bg-app-bg px-4 py-3 text-left shadow-[0_1px_0_rgba(0,0,0,0.03)] transition-colors hover:border-app-border-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-app-accent/35"
-              >
-                <Search className="text-app-muted transition-colors group-hover:text-app-text" size={18} aria-hidden="true" />
-                <span className="text-sm text-app-muted">Buscar comida o restaurantes</span>
-              </button>
-              <div className="flex flex-wrap gap-2">
-                {categories.map(({ id, label, Icon }) => (
-                  <Chip key={id} selected={cat === id} onClick={() => setCat(cat === id ? null : id)}>
-                    <span className="inline-flex items-center gap-1.5">
-                      <Icon className="text-app-muted" size={14} />
-                      {label}
-                    </span>
-                  </Chip>
-                ))}
-              </div>
-            </div>
-          </div>
-          <div className="order-1 relative min-h-[260px] md:order-2 md:min-h-full">
-            {heroImage ? (
+      <main className="mx-auto flex max-w-md flex-col gap-8 px-4 py-6 md:max-w-6xl md:gap-12 md:px-8 md:py-8">
+        {/* Promotional hero */}
+        <section id="go-hero" className="space-y-3">
+          {hero ? (
+            <div className="relative flex min-h-[168px] items-end overflow-hidden rounded-card border border-app-border bg-app-elevated shadow-card">
               <div
                 className="absolute inset-0 bg-cover bg-center"
-                style={{ backgroundImage: `url(${heroImage})` }}
+                style={coverStyle(hero)}
                 aria-hidden="true"
               />
-            ) : (
-              <div className="absolute inset-0 bg-app-elevated" aria-hidden="true" />
-            )}
-            <div className="absolute inset-0 bg-gradient-to-t from-app-bg/70 via-app-bg/10 to-transparent md:bg-gradient-to-l md:from-app-bg/60 md:via-transparent md:to-transparent" aria-hidden="true" />
-          </div>
-        </div>
-      </section>
+              <div className="absolute inset-0 bg-gradient-to-r from-black/85 via-black/55 to-transparent" aria-hidden="true" />
+              <div className="relative z-10 flex max-w-[78%] flex-col items-start gap-2.5 p-6">
+                <span className="rounded-full bg-app-accent px-2.5 py-1 text-[11px] font-semibold text-white">
+                  Sunset Hour · 25% OFF
+                </span>
+                <h1 className="font-display text-2xl leading-tight text-white md:text-3xl">
+                  Combos de atardecer en {hero.name}
+                </h1>
+                <Link
+                  to={`/go/restaurant/${hero.id}`}
+                  className="inline-flex items-center gap-1.5 rounded-full bg-white px-4 py-2 text-sm font-semibold text-[#171323] transition-colors hover:bg-white/90"
+                >
+                  Pedir ahora
+                  <ArrowRight size={15} aria-hidden="true" />
+                </Link>
+              </div>
+            </div>
+          ) : (
+            <Skeleton className="h-[168px] rounded-card" />
+          )}
 
-      <div className="mx-auto max-w-6xl space-y-10 px-4 py-8 md:px-8 md:py-12">
+          {/* Categories */}
+          <div className="grid grid-cols-4 gap-2">
+            {categories.map(({ id, label, Icon }) => (
+              <Link
+                key={label}
+                to={id ? `/go/search?cuisine=${encodeURIComponent(id)}` : '/go/search'}
+                className="flex flex-col items-center gap-1.5 rounded-input border border-app-border bg-app-surface p-2 text-center shadow-card transition-colors hover:border-app-accent/40 hover:bg-app-accent/5"
+              >
+                <span className="grid h-10 w-10 place-items-center rounded-full bg-app-accent/10 text-app-accent">
+                  <Icon size={19} aria-hidden="true" />
+                </span>
+                <span className="w-full truncate text-[11px] font-medium text-app-text">{label}</span>
+              </Link>
+            ))}
+          </div>
+        </section>
+
         {isError && (
           <ErrorState
             title="No pudimos cargar los restaurantes"
@@ -139,71 +245,66 @@ export default function GoHome() {
             onRetry={() => void refetch()}
           />
         )}
+
+        {/* Favorites */}
         <section className="space-y-4">
-          <div className="flex items-end justify-between gap-4">
-            <h2 className="font-display text-xl tracking-[0.02em] text-app-text md:text-2xl">Cerca de ti</h2>
-            <Link to="/go/search" className="text-sm text-app-muted transition-colors hover:text-app-text">
+          <div className="flex items-center justify-between gap-3">
+            <h2 className="font-display text-xl tracking-[0.02em] text-app-text md:text-2xl">Favoritos de la ciudad</h2>
+            <Link to="/go/search" className="shrink-0 text-sm font-medium text-app-accent transition-colors hover:text-app-accent/80">
               Ver todo
             </Link>
           </div>
           {isLoading ? (
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            <div className="flex gap-3 overflow-hidden">
               {Array.from({ length: 3 }).map((_, i) => (
-                <Skeleton key={i} className="h-64 rounded-[20px]" />
+                <Skeleton key={i} className="h-56 w-64 shrink-0 rounded-card" />
               ))}
             </div>
           ) : (
-            <div className="flex gap-4 overflow-x-auto pb-2 snap-x snap-mandatory">
-              {(cat ? filtered : items).slice(0, 8).map((r) => (
+            <div className="flex snap-x snap-mandatory gap-3 overflow-x-auto pb-2">
+              {(favorites.length > 0 ? favorites : items.slice(0, 4)).map((r) => (
                 <div key={r.id} className="snap-start">
-                  <RestaurantCard r={r} />
+                  <FavoriteCard r={r} />
                 </div>
               ))}
             </div>
           )}
         </section>
 
+        {/* Nearby */}
         <section className="space-y-4">
-          <h2 className="font-display text-xl tracking-[0.02em] text-app-text md:text-2xl">Los más pedidos</h2>
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {isLoading
-              ? Array.from({ length: 3 }).map((_, i) => <Skeleton key={i} className="h-64 rounded-[20px]" />)
-              : [...items]
-                  .sort((a, b) => b.rating - a.rating)
-                  .slice(0, 6)
-                  .map((r) => <RestaurantCard key={r.id} r={r} />)}
+          <div className="flex items-center justify-between gap-3">
+            <h2 className="font-display text-xl tracking-[0.02em] text-app-text md:text-2xl">Cerca de ti</h2>
+            <span className="shrink-0 text-xs font-medium text-app-muted">Menos de 30 min</span>
           </div>
+          {isLoading ? (
+            <div className="space-y-3">
+              {Array.from({ length: 2 }).map((_, i) => (
+                <Skeleton key={i} className="h-24 rounded-card" />
+              ))}
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+              {(nearby.length > 0 ? nearby : items.slice(0, 4)).map((r) => (
+                <NearbyRow key={r.id} r={r} />
+              ))}
+            </div>
+          )}
         </section>
 
+        {/* Most ordered */}
         <section className="space-y-4">
           <div className="flex items-center gap-2">
             <GoOffersIcon className="text-app-accent" size={20} />
-            <h2 className="font-display text-xl tracking-[0.02em] text-app-text md:text-2xl">Promociones</h2>
+            <h2 className="font-display text-xl tracking-[0.02em] text-app-text md:text-2xl">Los más pedidos</h2>
           </div>
-          <div className="flex gap-4 overflow-x-auto pb-2">
-            {promos.map((r) => (
-              <Link
-                key={r.id}
-                to={`/go/restaurant/${r.id}`}
-                className="min-w-[280px] rounded-[20px] border border-app-border bg-app-surface p-5 transition-colors hover:border-app-border-strong"
-              >
-                <div className="text-xs font-medium uppercase tracking-[0.14em] text-app-accent">{r.promo}</div>
-                <div className="mt-2 font-display text-lg tracking-[0.02em] text-app-text">{r.name}</div>
-                <div className="mt-1 text-xs uppercase tracking-[0.08em] text-app-muted">{r.cuisine.join(' · ')}</div>
-              </Link>
-            ))}
+          <div className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-4">
+            {isLoading
+              ? Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="h-48 rounded-card" />)
+              : mostOrdered.map((r) => <PopularCard key={r.id} r={r} />)}
           </div>
         </section>
-
-        <section className="space-y-4">
-          <h2 className="font-display text-xl tracking-[0.02em] text-app-text md:text-2xl">Abiertos ahora</h2>
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {openNow.slice(0, 6).map((r) => (
-              <RestaurantCard key={r.id} r={r} />
-            ))}
-          </div>
-        </section>
-      </div>
+      </main>
 
       <CoachMarks
         steps={steps}

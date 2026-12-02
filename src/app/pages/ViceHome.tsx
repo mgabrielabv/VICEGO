@@ -12,83 +12,11 @@ import { useSessionStore } from '../../shared/stores/sessionStore'
 import { useRidesStore } from '../../features/viceRides/store'
 import { useAppSwitch } from '../switch/useAppSwitch'
 
-/** Illustrated ViceGO scene — sunset, coastline and palms. */
-function GoScene() {
-  return (
-    <svg viewBox="0 0 320 160" className="h-full w-full object-cover" aria-hidden="true" preserveAspectRatio="xMidYMid slice">
-      <defs>
-        <linearGradient id="vice-go-sky" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="#FFE3EF" />
-          <stop offset="55%" stopColor="#FFD3CB" />
-          <stop offset="100%" stopColor="#BFF7F3" />
-        </linearGradient>
-      </defs>
-      <rect width="320" height="160" fill="url(#vice-go-sky)" />
-      <circle cx="236" cy="70" r="34" fill="#FF8A3D" opacity="0.55" />
-      <circle cx="236" cy="70" r="22" fill="#FFD23F" opacity="0.85" />
-      <g stroke="#FF3D91" strokeWidth="2" strokeLinecap="round" opacity="0.5">
-        <line x1="196" y1="86" x2="276" y2="86" />
-        <line x1="206" y1="96" x2="266" y2="96" />
-        <line x1="216" y1="106" x2="256" y2="106" />
-      </g>
-      <path d="M0 118 C60 108 96 128 150 118 C206 108 250 130 320 116 L320 160 L0 160 Z" fill="#28D8D0" opacity="0.5" />
-      <path d="M0 132 C70 124 110 140 168 132 C230 124 268 142 320 132 L320 160 L0 160 Z" fill="#17B7B0" opacity="0.45" />
-      <g fill="#171323">
-        <rect x="24" y="92" width="14" height="42" rx="2" opacity="0.16" />
-        <rect x="44" y="104" width="10" height="30" rx="2" opacity="0.16" />
-        <rect x="58" y="86" width="18" height="48" rx="2" opacity="0.16" />
-      </g>
-      <g fill="none" stroke="#171323" strokeWidth="3" strokeLinecap="round" opacity="0.28">
-        <path d="M286 160 C282 132 274 118 262 106" />
-        <path d="M286 160 C296 134 306 122 318 112" />
-        <path d="M286 160 C286 138 288 122 292 108" />
-      </g>
-    </svg>
-  )
-}
+const panelPhoto = (id: string, width = 900) =>
+  `https://images.unsplash.com/${id}?auto=format&fit=crop&w=${width}&q=75`
 
-/** Illustrated ViceRides scene — night road to the horizon. */
-function RidesScene() {
-  return (
-    <svg viewBox="0 0 320 160" className="h-full w-full object-cover" aria-hidden="true" preserveAspectRatio="xMidYMid slice">
-      <defs>
-        <linearGradient id="vice-rides-sky" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="#090817" />
-          <stop offset="62%" stopColor="#2B0A4A" />
-          <stop offset="100%" stopColor="#7C3AED" />
-        </linearGradient>
-        <linearGradient id="vice-rides-road" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="#171323" />
-          <stop offset="100%" stopColor="#2A2140" />
-        </linearGradient>
-      </defs>
-      <rect width="320" height="160" fill="url(#vice-rides-sky)" />
-      <circle cx="160" cy="104" r="42" fill="#E65AAE" opacity="0.5" />
-      <circle cx="160" cy="104" r="32" fill="#A855F7" opacity="0.65" />
-      <g stroke="#E65AAE" strokeWidth="2" strokeLinecap="round" opacity="0.55">
-        <line x1="124" y1="112" x2="196" y2="112" />
-        <line x1="132" y1="120" x2="188" y2="120" />
-        <line x1="140" y1="128" x2="180" y2="128" />
-      </g>
-      <path d="M0 160 L128 104 L192 104 L320 160 Z" fill="url(#vice-rides-road)" />
-      <g stroke="#A855F7" strokeWidth="2" strokeLinecap="round" opacity="0.55">
-        <line x1="160" y1="108" x2="160" y2="160" />
-        <line x1="146" y1="114" x2="96" y2="160" />
-        <line x1="174" y1="114" x2="224" y2="160" />
-      </g>
-      <g stroke="#28D8D0" strokeWidth="1.5" opacity="0.35">
-        <line x1="0" y1="140" x2="320" y2="140" />
-        <line x1="0" y1="152" x2="320" y2="152" />
-      </g>
-      <g fill="none" stroke="#090817" strokeWidth="4" strokeLinecap="round">
-        <path d="M20 160 C18 128 10 116 -2 104" />
-        <path d="M20 160 C30 132 42 120 56 108" />
-        <path d="M300 160 C298 128 290 114 280 104" />
-        <path d="M300 160 C308 134 316 124 326 116" />
-      </g>
-    </svg>
-  )
-}
+const goPanelImage = panelPhoto('photo-1504674900247-0877df9cc836')
+const ridesPanelImage = panelPhoto('photo-1519501025264-65ba15a82390')
 
 export default function ViceHome() {
   const reduced = useReducedMotion()
@@ -177,9 +105,13 @@ export default function ViceHome() {
             className="group relative flex min-h-[240px] flex-col overflow-hidden rounded-[26px] bg-[#FAF8F7] text-left text-[#171323] shadow-[0_18px_40px_rgba(5,4,14,0.35)] transition-shadow duration-300 hover:shadow-[0_26px_60px_rgba(5,4,14,0.45)]"
           >
             <div className="relative h-36 w-full overflow-hidden md:h-44">
-              <div className="h-full w-full transition-transform duration-700 group-hover:scale-105">
-                <GoScene />
-              </div>
+              <img
+                src={goPanelImage}
+                alt="Comida recién preparada lista para delivery"
+                loading="lazy"
+                decoding="async"
+                className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
+              />
               <div className="absolute inset-0 bg-gradient-to-t from-[#FAF8F7] via-transparent to-transparent" />
               <span className="absolute left-4 top-4 inline-flex items-center gap-1.5 rounded-full bg-[#FF3D91] px-3 py-1 text-[11px] font-semibold text-white shadow-sm">
                 Delivery &amp; Compras
@@ -187,7 +119,7 @@ export default function ViceHome() {
             </div>
             <div className="flex flex-1 items-end justify-between gap-4 p-5 pt-2">
               <div className="flex flex-col gap-1.5">
-                <img src={logoGo} alt="ViceGO" className="h-8 w-auto self-start object-contain" />
+                <img src={logoGo} alt="ViceGO" className="h-10 w-auto self-start object-contain" />
                 <p className="text-sm leading-snug text-[#5b5568]">Todo lo que se te antoja, hasta tu puerta.</p>
               </div>
               <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-[#FF3D91] text-white shadow-[0_8px_20px_rgba(255,61,145,0.35)] transition-transform duration-300 group-hover:translate-x-0.5">
@@ -206,9 +138,13 @@ export default function ViceHome() {
             className="group relative flex min-h-[240px] flex-col overflow-hidden rounded-[26px] border border-white/10 bg-[#171323] text-left text-[#faf8f7] shadow-[0_18px_40px_rgba(5,4,14,0.45)] transition-shadow duration-300 hover:shadow-[0_26px_60px_rgba(5,4,14,0.55)]"
           >
             <div className="relative h-36 w-full overflow-hidden md:h-44">
-              <div className="h-full w-full transition-transform duration-700 group-hover:scale-105">
-                <RidesScene />
-              </div>
+              <img
+                src={ridesPanelImage}
+                alt="Avenida de la ciudad de noche con luces de neón"
+                loading="lazy"
+                decoding="async"
+                className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
+              />
               <div className="absolute inset-0 bg-gradient-to-t from-[#171323] via-transparent to-transparent" />
               <span className="absolute left-4 top-4 inline-flex items-center gap-1.5 rounded-full bg-[#7C3AED] px-3 py-1 text-[11px] font-semibold text-white shadow-sm">
                 Movilidad Urbana
@@ -216,7 +152,7 @@ export default function ViceHome() {
             </div>
             <div className="flex flex-1 items-end justify-between gap-4 p-5 pt-2">
               <div className="flex flex-col gap-1.5">
-                <img src={logoRides} alt="ViceRides" className="h-8 w-auto self-start object-contain" />
+                <img src={logoRides} alt="ViceRides" className="h-10 w-auto self-start object-contain" />
                 <p className="text-sm leading-snug text-[#b8b2cc]">La ciudad es tuya.</p>
               </div>
               <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-[#A855F7] text-white shadow-[0_8px_20px_rgba(168,85,247,0.4)] transition-transform duration-300 group-hover:translate-x-0.5">

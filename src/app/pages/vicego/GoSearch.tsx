@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { Search, SlidersHorizontal, Star } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { Button, Chip, EmptyState, ErrorState, Sheet, Skeleton } from '../../../shared/ui'
 import { formatMoney } from '../../../shared/lib/format'
 import type { Restaurant } from '../../../features/vicego/types'
@@ -9,10 +9,11 @@ import type { Restaurant } from '../../../features/vicego/types'
 const cuisines = ['Pizza', 'Burgers', 'Sushi', 'Tacos', 'Arepas', 'Pollo frito', 'Postres', 'Saludable', 'Café', 'Parrilla', 'Empanadas', 'Helados']
 
 export default function GoSearch() {
+  const [searchParams, setSearchParams] = useSearchParams()
   const [q, setQ] = useState('')
   const [debounced, setDebounced] = useState('')
   const [filtersOpen, setFiltersOpen] = useState(false)
-  const [cuisine, setCuisine] = useState<string | null>(null)
+  const [cuisine, setCuisine] = useState<string | null>(() => searchParams.get('cuisine'))
   const [minRating, setMinRating] = useState(0)
   const [freeDelivery, setFreeDelivery] = useState(false)
   const [maxEta, setMaxEta] = useState(99)
@@ -32,6 +33,18 @@ export default function GoSearch() {
       return next
     })
   }, [debounced])
+
+  useEffect(() => {
+    setSearchParams(
+      (prev) => {
+        const next = new URLSearchParams(prev)
+        if (cuisine) next.set('cuisine', cuisine)
+        else next.delete('cuisine')
+        return next
+      },
+      { replace: true },
+    )
+  }, [cuisine, setSearchParams])
 
   const params = useMemo(() => {
     const p = new URLSearchParams()

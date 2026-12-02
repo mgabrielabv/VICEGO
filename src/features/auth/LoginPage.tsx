@@ -1,11 +1,11 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useForm } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
-import { useNavigate } from 'react-router-dom'
+import { useLocation, useNavigate } from 'react-router-dom'
 import { z } from 'zod'
-import { BrandLogo } from '../../shared/brand'
-import { Button, Card } from '../../shared/ui'
+import { ProductMark } from '../../app/shells/ProductMark'
 import { useSessionStore } from '../../shared/stores/sessionStore'
+import { Button, Card, Input } from '../../shared/ui'
 
 const schema = z.object({
   contact: z
@@ -19,40 +19,57 @@ type Form = z.infer<typeof schema>
 export default function LoginPage() {
   const { t } = useTranslation()
   const navigate = useNavigate()
+  const location = useLocation()
   const setPendingContact = useSessionStore((s) => s.setPendingContact)
-  const { register, handleSubmit, formState: { errors, isSubmitting } } = useForm<Form>({
+  const {
+    register,
+    handleSubmit,
+    formState: { errors, isSubmitting },
+  } = useForm<Form>({
     resolver: zodResolver(schema),
   })
 
   const onSubmit = async (data: Form) => {
     const type = data.contact.includes('@') ? 'email' : 'phone'
-    await fetch('/api/auth/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ contact: data.contact }) })
+    await fetch('/api/auth/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ contact: data.contact }),
+    })
     setPendingContact({ type, value: data.contact })
-    navigate('/auth/otp')
+    navigate('/auth/otp', { state: location.state })
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center p-6">
-      <Card className="w-full max-w-md p-6 space-y-5">
-        <div className="flex justify-center">
-          <BrandLogo variant="go" size={180} />
-        </div>
-        <div className="text-center">
-          <h1 className="font-display text-2xl text-vice-text">{t('auth.title')}</h1>
-          <p className="text-vice-muted text-sm mt-1">{t('auth.subtitle')}</p>
+    <div data-app="go" className="relative min-h-screen flex items-center justify-center bg-app-bg p-6 text-app-text overflow-hidden">
+      <div
+        className="pointer-events-none absolute -top-32 left-1/2 h-80 w-80 -translate-x-1/2 rounded-full bg-app-accent/15 blur-3xl"
+        aria-hidden="true"
+      />
+      <Card className="relative w-full max-w-md space-y-6 p-6 md:p-8">
+        <div className="flex flex-col items-center gap-3 text-center">
+          <div className="flex items-center gap-3">
+            <ProductMark variant="go" />
+            <span className="text-app-border-strong" aria-hidden="true">·</span>
+            <ProductMark variant="rides" compact />
+          </div>
+          <div>
+            <p className="text-xs font-medium uppercase tracking-[0.2em] text-app-muted">Una cuenta · Dos experiencias</p>
+            <h1 className="mt-1 font-display text-2xl text-app-text">{t('auth.title')}</h1>
+            <p className="mt-1 text-sm text-app-muted">{t('auth.subtitle')}</p>
+          </div>
         </div>
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
-          <label className="block space-y-1">
-            <span className="text-sm text-vice-text">{t('auth.email')} / {t('auth.phone')}</span>
-            <input
-              {...register('contact')}
-              className="w-full h-11 rounded-input bg-white/5 border border-white/15 px-4 text-vice-text placeholder:text-vice-muted"
-              placeholder="tu@correo.com o +58..."
-              autoComplete="username"
-            />
-            {errors.contact && <span className="text-xs text-vice-danger">{errors.contact.message}</span>}
-          </label>
-          <Button type="submit" className="w-full" loading={isSubmitting}>{t('auth.continue')}</Button>
+          <Input
+            {...register('contact')}
+            label={`${t('auth.email')} / ${t('auth.phone')}`}
+            placeholder="tu@correo.com o +58..."
+            autoComplete="username"
+            error={errors.contact?.message}
+          />
+          <Button type="submit" className="w-full" loading={isSubmitting}>
+            {t('auth.continue')}
+          </Button>
         </form>
       </Card>
     </div>

@@ -16,11 +16,15 @@ const Styleguide = lazy(() => import('./pages/Styleguide'))
 const LoginPage = lazy(() => import('../features/auth/LoginPage'))
 const OtpPage = lazy(() => import('../features/auth/OtpPage'))
 const OnboardingPage = lazy(() => import('../features/onboarding/OnboardingPage'))
+const ViceHome = lazy(() => import('./pages/ViceHome'))
+const ActivityPage = lazy(() => import('./pages/ActivityPage'))
+const NotificationsPage = lazy(() => import('./pages/NotificationsPage'))
 const ProfilePage = lazy(() => import('./pages/ProfilePage'))
+const AddressesPage = lazy(() => import('./pages/AddressesPage'))
+const PaymentsPage = lazy(() => import('./pages/PaymentsPage'))
 const SettingsPage = lazy(() => import('./pages/SettingsPage'))
 const OfflinePage = lazy(() => import('./pages/OfflinePage'))
 const NotFoundPage = lazy(() => import('./pages/NotFoundPage'))
-const SimplePlaceholder = lazy(() => import('./pages/SimplePlaceholder'))
 
 const GoHome = lazy(() => import('./pages/vicego/GoHome'))
 const GoSearch = lazy(() => import('./pages/vicego/GoSearch'))
@@ -38,15 +42,21 @@ function Fallback() {
   return <div className="min-h-screen flex items-center justify-center"><Loader variant="ride" /></div>
 }
 
-function RootRedirect() {
+type LocationState = { from?: { pathname?: string; search?: string } } | null
+
+function deepLinkFrom(state: unknown) {
+  const from = (state as LocationState)?.from
+  if (!from?.pathname || from.pathname.startsWith('/auth')) return null
+  return `${from.pathname}${from.search ?? ''}`
+}
+
+/** The VICE home is the single entry point into the ecosystem. */
+function ViceRoot() {
   const onboardingDone = useAppStore((s) => s.onboardingDone)
   const isAuthenticated = useSessionStore((s) => s.isAuthenticated)
-  const lastProduct = useAppStore((s) => s.lastProduct)
-  const lastRoute = useAppStore((s) => s.lastRoute)
   if (!onboardingDone) return <Navigate to="/onboarding" replace />
   if (!isAuthenticated) return <Navigate to="/auth" replace />
-  const dest = lastRoute[lastProduct] || (lastProduct === 'rides' ? '/rides' : '/go')
-  return <Navigate to={dest} replace />
+  return <ViceHome />
 }
 
 function SharedShell() {
@@ -57,19 +67,18 @@ function SharedShell() {
 function AuthGate({ children }: { children: JSX.Element }) {
   const isAuthenticated = useSessionStore((s) => s.isAuthenticated)
   const onboardingDone = useAppStore((s) => s.onboardingDone)
-  const lastProduct = useAppStore((s) => s.lastProduct)
+  const location = useLocation()
   if (!isAuthenticated) return children
-  const dest = !onboardingDone ? '/onboarding' : (lastProduct === 'rides' ? '/rides' : '/go')
-  return <Navigate to={dest} replace />
+  if (!onboardingDone) return <Navigate to="/onboarding" replace />
+  return <Navigate to={deepLinkFrom(location.state) ?? '/'} replace />
 }
 
 function OnboardingGate({ children }: { children: JSX.Element }) {
   const onboardingDone = useAppStore((s) => s.onboardingDone)
   const isAuthenticated = useSessionStore((s) => s.isAuthenticated)
-  const lastProduct = useAppStore((s) => s.lastProduct)
   if (onboardingDone) {
     if (!isAuthenticated) return <Navigate to="/auth" replace />
-    return <Navigate to={lastProduct === 'rides' ? '/rides' : '/go'} replace />
+    return <Navigate to="/" replace />
   }
   return children
 }
@@ -77,10 +86,10 @@ function OnboardingGate({ children }: { children: JSX.Element }) {
 function Routed() {
   const location = useLocation()
   const content = (
-    <AnimatePresence mode="wait">
-      <Suspense fallback={<Fallback />}>
+    <Suspense fallback={<Fallback />}>
+      <AnimatePresence mode="wait" initial={false}>
         <Routes location={location} key={location.pathname}>
-          <Route path="/" element={<PageTransition><RootRedirect /></PageTransition>} />
+          <Route path="/" element={<PageTransition><ViceRoot /></PageTransition>} />
           <Route path="/onboarding" element={<PageTransition><OnboardingGate><OnboardingPage /></OnboardingGate></PageTransition>} />
           <Route path="/auth" element={<PageTransition><AuthGate><LoginPage /></AuthGate></PageTransition>} />
           <Route path="/auth/otp" element={<PageTransition><AuthGate><OtpPage /></AuthGate></PageTransition>} />
@@ -106,17 +115,19 @@ function Routed() {
 
             {/* Shared (cuenta única) - se muestra con el shell de la app desde la que se abrieron */}
             <Route element={<SharedShell />}>
+              <Route path="/activity" element={<PageTransition><ActivityPage /></PageTransition>} />
+              <Route path="/notifications" element={<PageTransition><NotificationsPage /></PageTransition>} />
               <Route path="/profile" element={<PageTransition><ProfilePage /></PageTransition>} />
-              <Route path="/profile/addresses" element={<PageTransition><SimplePlaceholder title="Direcciones" /></PageTransition>} />
-              <Route path="/profile/payments" element={<PageTransition><SimplePlaceholder title="Métodos de pago" /></PageTransition>} />
+              <Route path="/profile/addresses" element={<PageTransition><AddressesPage /></PageTransition>} />
+              <Route path="/profile/payments" element={<PageTransition><PaymentsPage /></PageTransition>} />
               <Route path="/profile/settings" element={<PageTransition><SettingsPage /></PageTransition>} />
             </Route>
           </Route>
 
           <Route path="*" element={<PageTransition><NotFoundPage /></PageTransition>} />
         </Routes>
-      </Suspense>
-    </AnimatePresence>
+      </AnimatePresence>
+    </Suspense>
   )
   return <AppSwitchTransition>{content}</AppSwitchTransition>
 }

@@ -1,44 +1,71 @@
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { useNavigate } from 'react-router-dom'
-import { Button, Card, Chip } from '../../shared/ui'
+import { Link, useNavigate } from 'react-router-dom'
+import { Button, Card, Chip, ToastViewport, type ToastItem } from '../../shared/ui'
 import { useAppStore } from '../../shared/stores/appStore'
 import { useInstallPrompt } from '../../shared/lib/useInstallPrompt'
 
 export default function SettingsPage() {
   const { t, i18n } = useTranslation()
   const navigate = useNavigate()
-  const { theme, setTheme, requestTutorial, hapticsEnabled, soundEnabled, setHapticsEnabled, setSoundEnabled } = useAppStore()
+  const { theme, setTheme, requestTutorial, hapticsEnabled, soundEnabled, setHapticsEnabled, setSoundEnabled } =
+    useAppStore()
   const { canPrompt, install } = useInstallPrompt()
+  const [toasts, setToasts] = useState<ToastItem[]>([])
+
+  const pushToast = (message: string, tone: ToastItem['tone'] = 'info') => {
+    const id = `${Date.now()}-${Math.random().toString(16).slice(2)}`
+    setToasts((prev) => [...prev, { id, message, tone }])
+    window.setTimeout(() => setToasts((prev) => prev.filter((item) => item.id !== id)), 3200)
+  }
 
   const changeLang = (lng: string) => {
     void i18n.changeLanguage(lng)
     localStorage.setItem('vice-lang', lng)
+    pushToast(lng === 'es' ? 'Idioma cambiado a español' : 'Language switched to English', 'success')
   }
 
   return (
-    <div className="p-4 md:p-8 space-y-4 max-w-2xl mx-auto">
-      <h1 className="font-display text-2xl text-vice-text">{t('settings.title')}</h1>
-      <Card className="p-5 space-y-3">
-        <h2 className="font-semibold text-vice-text">{t('settings.theme')}</h2>
-        <div className="flex gap-2">
-          <Chip selected={theme === 'dark'} onClick={() => setTheme('dark')}>{t('settings.dark')}</Chip>
-          <Chip selected={theme === 'light'} onClick={() => setTheme('light')}>{t('settings.light')}</Chip>
+    <div className="mx-auto max-w-3xl space-y-5 p-4 md:p-8">
+      <header className="space-y-1">
+        <Link to="/profile" className="text-xs font-medium uppercase tracking-[0.16em] text-app-muted hover:text-app-text">
+          ← Perfil
+        </Link>
+        <h1 className="font-display text-2xl text-app-text md:text-3xl">{t('settings.title')}</h1>
+      </header>
+
+      <Card className="space-y-3 p-5">
+        <h2 className="font-semibold text-app-text">{t('settings.theme')}</h2>
+        <div className="flex flex-wrap gap-2">
+          <Chip selected={theme === 'dark'} onClick={() => setTheme('dark')}>
+            {t('settings.dark')}
+          </Chip>
+          <Chip selected={theme === 'light'} onClick={() => setTheme('light')}>
+            {t('settings.light')}
+          </Chip>
         </div>
       </Card>
-      <Card className="p-5 space-y-3">
-        <h2 className="font-semibold text-vice-text">{t('settings.language')}</h2>
-        <div className="flex gap-2">
-          <Chip selected={i18n.language.startsWith('es')} onClick={() => changeLang('es')}>ES</Chip>
-          <Chip selected={i18n.language.startsWith('en')} onClick={() => changeLang('en')}>EN</Chip>
+
+      <Card className="space-y-3 p-5">
+        <h2 className="font-semibold text-app-text">{t('settings.language')}</h2>
+        <div className="flex flex-wrap gap-2">
+          <Chip selected={i18n.language.startsWith('es')} onClick={() => changeLang('es')}>
+            Español (ES)
+          </Chip>
+          <Chip selected={i18n.language.startsWith('en')} onClick={() => changeLang('en')}>
+            English (EN)
+          </Chip>
         </div>
       </Card>
-      <Card className="p-5 space-y-3">
-        <h2 className="font-semibold text-vice-text">{t('settings.accessibility')}</h2>
-        <p className="text-sm text-vice-muted">{t('settings.reducedMotion')}</p>
+
+      <Card className="space-y-2 p-5">
+        <h2 className="font-semibold text-app-text">{t('settings.accessibility')}</h2>
+        <p className="text-sm text-app-muted">{t('settings.reducedMotion')}</p>
       </Card>
-      <Card className="p-5 space-y-3">
-        <h2 className="font-semibold text-vice-text">Sonido y háptica</h2>
-        <p className="text-sm text-vice-muted">Opcional, desactivado por defecto. Respeta preferencias del sistema.</p>
+
+      <Card className="space-y-3 p-5">
+        <h2 className="font-semibold text-app-text">Sonido y háptica</h2>
+        <p className="text-sm text-app-muted">Opcional, desactivado por defecto. Respeta preferencias del sistema.</p>
         <div className="flex flex-wrap gap-2">
           <Chip selected={hapticsEnabled} onClick={() => setHapticsEnabled(!hapticsEnabled)}>
             Vibración: {hapticsEnabled ? 'Activada' : 'Desactivada'}
@@ -48,13 +75,35 @@ export default function SettingsPage() {
           </Chip>
         </div>
       </Card>
-      <Card className="p-5 space-y-3 flex flex-col items-start gap-3">
-        <h2 className="font-semibold text-vice-text">App</h2>
-        <Button variant="secondary" onClick={() => { requestTutorial(); navigate('/onboarding') }}>{t('settings.tutorial')}</Button>
-        <Button variant="ghost" onClick={() => canPrompt ? void install() : alert('Usa el menú del navegador para instalar')}>
-          {t('settings.install')}
-        </Button>
+
+      <Card className="flex flex-col items-start gap-3 p-5">
+        <h2 className="font-semibold text-app-text">Aplicación</h2>
+        <div className="flex flex-wrap gap-2">
+          <Button
+            variant="secondary"
+            onClick={() => {
+              requestTutorial()
+              navigate('/onboarding')
+            }}
+          >
+            {t('settings.tutorial')}
+          </Button>
+          <Button
+            variant="ghost"
+            onClick={() => {
+              if (canPrompt) {
+                void install()
+              } else {
+                pushToast('Usa el menú de tu navegador para instalar VICE en tu dispositivo.', 'info')
+              }
+            }}
+          >
+            {t('settings.install')}
+          </Button>
+        </div>
       </Card>
+
+      <ToastViewport toasts={toasts} onDismiss={(id) => setToasts((prev) => prev.filter((item) => item.id !== id))} />
     </div>
   )
 }

@@ -16,6 +16,8 @@ export interface Restaurant {
   isOpen: boolean
   promo?: string
   hours: string
+  /** Menú resuelto por el adaptador (embebido del backend o catálogo demo). */
+  menu?: MenuSection[]
 }
 
 export interface MenuItem {

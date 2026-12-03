@@ -56,4 +56,6 @@ export type PlaceSuggestion = {
   line1: string
   lat: number
   lng: number
+  /** Zona del backend asociada; necesaria para `REQUEST_TRIP`. */
+  zoneId?: number
 }

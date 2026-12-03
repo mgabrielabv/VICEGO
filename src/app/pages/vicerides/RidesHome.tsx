@@ -9,7 +9,16 @@ import { RidesClockIcon, RidesShieldIcon } from '../../../shared/ui/icons'
 import { CITY } from '../../../shared/lib/constants'
 import { formatMoney } from '../../../shared/lib/format'
 import { useAppStore } from '../../../shared/stores/appStore'
+import { useSessionStore } from '../../../shared/stores/sessionStore'
 import { useRidesStore } from '../../../features/viceRides/store'
+import {
+  bootstrapZones,
+  fetchZones,
+  placeForAddress,
+  quoteTrips,
+  requestTrip,
+  zoneToPlace,
+} from '../../../shared/api/trips'
 import type { PlaceSuggestion, RideQuote, RideType } from '../../../features/viceRides/types'
 import { VehicleVisual } from './VehicleVisual'
 
@@ -54,34 +63,29 @@ function PlaceInput({
   value,
   onSelect,
   indicator,
+  zones,
 }: {
   label: string
   placeholder: string
   value: string
   onSelect: (p: PlaceSuggestion) => void
   indicator: React.ReactNode
+  zones: PlaceSuggestion[]
 }) {
   const [q, setQ] = useState(value)
   const [focused, setFocused] = useState(false)
-  const [debounced, setDebounced] = useState('')
 
   useEffect(() => {
     setQ(value)
   }, [value])
 
-  useEffect(() => {
-    const t = setTimeout(() => setDebounced(q), 220)
-    return () => clearTimeout(t)
-  }, [q])
-
-  const { data } = useQuery({
-    queryKey: ['places', debounced],
-    queryFn: async () =>
-      (await (await fetch(`/api/places?q=${encodeURIComponent(debounced)}`)).json()) as { items: PlaceSuggestion[] },
-    enabled: focused && debounced.length > 1,
-  })
-
-  const suggestions = data?.items ?? []
+  const suggestions = useMemo(() => {
+    const needle = q.trim().toLowerCase()
+    if (!needle) return zones.slice(0, 5)
+    return zones
+      .filter((place) => `${place.name} ${place.line1}`.toLowerCase().includes(needle))
+      .slice(0, 5)
+  }, [q, zones])
 
   return (
     <div className="relative">
@@ -96,7 +100,7 @@ function PlaceInput({
         autoComplete="off"
         className="h-11 bg-app-elevated/80 text-sm"
       />
-      {focused && debounced.length > 1 && suggestions.length > 0 && (
+      {focused && suggestions.length > 0 && (
         <div className="absolute left-0 right-0 top-full z-30 mt-1.5 overflow-hidden rounded-[18px] bg-app-surface shadow-elevated">
           {suggestions.slice(0, 5).map((p) => (
             <button
@@ -130,18 +134,15 @@ const rideMeta: Record<RideType, { name: string; desc: string }> = {
   moto: { name: 'Vice Moto', desc: 'Ágil en tráfico urbano' },
 }
 
-const quickDestinations: PlaceSuggestion[] = [
-  { id: 'p3', name: 'Sambil Maracaibo', line1: 'Av. Guajira, Maracaibo', lat: 10.6712, lng: -71.6273 },
-  { id: 'p1', name: 'Vereda del Lago', line1: 'Av. 2 El Milagro, Maracaibo', lat: 10.6505, lng: -71.6042 },
-  { id: 'p4', name: 'Aeropuerto La Chinita', line1: 'Av. Don Manuel Belloso', lat: 10.5582, lng: -71.7279 },
-]
-
 export default function RidesHome() {
   const navigate = useNavigate()
   const saved = useRidesStore((s) => s.savedPlaces)
   const activeTrip = useRidesStore((s) => s.activeTrip)
   const upsertTrip = useRidesStore((s) => s.upsertTrip)
   const setLiveActivity = useAppStore((s) => s.setLiveActivity)
+  const canSeedZones = useSessionStore((s) =>
+    s.user?.profiles.some((profile) => profile.name === 'Superusuario') ?? false,
+  )
 
   const [origin, setOrigin] = useState<PlaceSuggestion | null>(null)
   const [destination, setDestination] = useState<PlaceSuggestion | null>(null)
@@ -149,35 +150,38 @@ export default function RidesHome() {
   const [quotes, setQuotes] = useState<RideQuote[]>([])
   const mapSeedRef = useRef(0)
 
+  const zonesQuery = useQuery({
+    queryKey: ['zones'],
+    queryFn: () => fetchZones(),
+    retry: false,
+  })
+
+  const zones = useMemo(() => (zonesQuery.data ?? []).map(zoneToPlace), [zonesQuery.data])
+
+  const seedZones = useMutation({
+    mutationFn: () => bootstrapZones(),
+    onSuccess: () => void zonesQuery.refetch(),
+  })
+
   useEffect(() => {
-    if (!origin && saved[0]) {
-      setOrigin({
-        id: saved[0].id,
-        name: saved[0].label || 'Guardado',
-        line1: saved[0].line1,
-        lat: saved[0].lat,
-        lng: saved[0].lng,
-      })
-    }
-  }, [origin, saved])
+    if (origin || zones.length === 0) return
+    const preferred = saved[0] ? placeForAddress(saved[0], zones) : null
+    setOrigin(preferred ?? zones[0] ?? null)
+  }, [origin, saved, zones])
+
+  const quickDestinations = useMemo(
+    () => zones.filter((place) => place.zoneId !== origin?.zoneId).slice(0, 5),
+    [origin?.zoneId, zones],
+  )
 
   const quoteMutation = useMutation({
     mutationFn: async (destOverride?: PlaceSuggestion) => {
       const targetDest = destOverride ?? destination
       if (!origin || !targetDest) throw new Error('missing')
-      const res = await fetch('/api/rides/quote', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          origin: { lat: origin.lat, lng: origin.lng },
-          destination: { lat: targetDest.lat, lng: targetDest.lng },
-        }),
-      })
-      if (!res.ok) throw new Error('quote error')
-      return (await res.json()) as { quotes: RideQuote[] }
+      return quoteTrips(origin, targetDest)
     },
-    onSuccess: (d) => {
-      setQuotes(d.quotes)
+    onSuccess: (nextQuotes) => {
+      setQuotes(nextQuotes)
       mapSeedRef.current += 1
     },
   })
@@ -186,21 +190,7 @@ export default function RidesHome() {
     mutationFn: async () => {
       const q = quotes.find((x) => x.type === selectedType)
       if (!origin || !destination || !q) throw new Error('missing')
-      const res = await fetch('/api/rides', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          origin,
-          destination,
-          type: q.type,
-          price: q.price,
-          distanceKm: q.distanceKm,
-          durationMin: q.durationMin,
-          routeCoords: q.routeCoords,
-        }),
-      })
-      if (!res.ok) throw new Error('request error')
-      return await res.json()
+      return requestTrip(origin, destination, q.type, q.distanceKm)
     },
     onSuccess: (trip) => {
       upsertTrip(trip)
@@ -221,15 +211,25 @@ export default function RidesHome() {
   }
 
   const useCurrentLocation = () => {
-    navigator.geolocation?.getCurrentPosition((p) =>
-      setOrigin({
+    navigator.geolocation?.getCurrentPosition((position) => {
+      const address = {
         id: 'me',
-        name: 'Mi ubicación actual',
+        label: 'Mi ubicación',
         line1: 'Ubicación GPS',
-        lat: p.coords.latitude,
-        lng: p.coords.longitude,
-      }),
-    )
+        lat: position.coords.latitude,
+        lng: position.coords.longitude,
+      }
+      // `REQUEST_TRIP` exige zonas: la ubicación GPS se aproxima a la más cercana.
+      setOrigin(
+        placeForAddress(address, zones) ?? {
+          id: 'me',
+          name: 'Mi ubicación actual',
+          line1: 'Ubicación GPS',
+          lat: position.coords.latitude,
+          lng: position.coords.longitude,
+        },
+      )
+    })
   }
 
   const route = useMemo(
@@ -310,6 +310,37 @@ export default function RidesHome() {
           </Card>
         )}
 
+        {zonesQuery.isError && (
+          <ErrorState
+            title="No pudimos cargar las zonas"
+            message="ViceRides necesita las zonas activas de tu ciudad."
+            onRetry={() => void zonesQuery.refetch()}
+          />
+        )}
+
+        {!zonesQuery.isLoading && !zonesQuery.isError && zones.length === 0 && (
+          <Card className="space-y-4 p-5">
+            <div className="space-y-1">
+              <h2 className="font-display text-lg text-app-text">Sin zonas activas</h2>
+              <p className="text-sm text-app-muted">
+                Las zonas conectan tu origen y destino con el backend. Aún no hay ninguna creada.
+              </p>
+            </div>
+            {canSeedZones ? (
+              <Button loading={seedZones.isPending} onClick={() => seedZones.mutate()}>
+                Crear zonas demo
+              </Button>
+            ) : (
+              <p className="text-xs text-app-muted">
+                Pide a un Superusuario que cree zonas para poder solicitar viajes.
+              </p>
+            )}
+            {seedZones.isError && (
+              <p className="text-sm text-app-danger">No se pudieron crear las zonas.</p>
+            )}
+          </Card>
+        )}
+
         <Card className="space-y-4 p-5 md:p-6">
           <div className="flex items-start justify-between gap-3">
             <div>
@@ -334,6 +365,7 @@ export default function RidesHome() {
                 placeholder="Punto de recogida"
                 value={origin?.name || ''}
                 onSelect={setOrigin}
+                zones={zones}
                 indicator={<span className="text-xs font-semibold text-app-accent">DE</span>}
               />
             </div>
@@ -347,16 +379,18 @@ export default function RidesHome() {
                 placeholder="Ingresa tu destino"
                 value={destination?.name || ''}
                 onSelect={selectDestination}
+                zones={zones}
                 indicator={<span className="text-xs font-semibold text-app-accent-2">A</span>}
               />
             </div>
           </div>
 
           {/* Quick destination chips */}
-          <div className="space-y-2">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-app-muted">Destinos rápidos</p>
-            <div className="flex flex-wrap gap-2">
-              {quickDestinations.map((place) => {
+          {quickDestinations.length > 0 && (
+            <div className="space-y-2">
+              <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-app-muted">Destinos rápidos</p>
+              <div className="flex flex-wrap gap-2">
+                {quickDestinations.map((place) => {
                 const isSelected = destination?.id === place.id
                 return (
                   <button
@@ -374,8 +408,9 @@ export default function RidesHome() {
                   </button>
                 )
               })}
+              </div>
             </div>
-          </div>
+          )}
 
           <div className="flex items-center gap-2 pt-1">
             <Button

@@ -13,8 +13,10 @@ import {
   Tabs,
 } from '../../shared/ui'
 import { formatMoney } from '../../shared/lib/format'
+import { fetchOrders } from '../../shared/api/delivery'
+import { fetchTrips } from '../../shared/api/trips'
 import { useRidesStore } from '../../features/viceRides/store'
-import type { Order, OrderStatus } from '../../features/vicego/types'
+import type { OrderStatus } from '../../features/vicego/types'
 import type { Trip, TripStatus } from '../../features/viceRides/types'
 
 const orderStatus: Record<OrderStatus, { label: string; tone: 'neutral' | 'accent' | 'success' | 'danger' }> = {
@@ -59,27 +61,15 @@ function when(iso: string) {
   return `${label} · ${time}`
 }
 
-async function fetchOrders() {
-  const res = await fetch('/api/orders')
-  if (!res.ok) throw new Error('No pudimos cargar tus pedidos')
-  return (await res.json()) as { items: Order[] }
-}
-
-async function fetchTrips() {
-  const res = await fetch('/api/rides/history')
-  if (!res.ok) throw new Error('No pudimos cargar tus viajes')
-  return (await res.json()) as { items: Trip[] }
-}
-
 export default function ActivityPage() {
   const [tab, setTab] = useState<'go' | 'rides'>('go')
   const localHistory = useRidesStore((s) => s.history)
 
-  const ordersQuery = useQuery({ queryKey: ['orders'], queryFn: fetchOrders, refetchInterval: 6000 })
+  const ordersQuery = useQuery({ queryKey: ['orders'], queryFn: () => fetchOrders(), refetchInterval: 6000 })
   const tripsQuery = useQuery({ queryKey: ['rides-history'], queryFn: fetchTrips, refetchInterval: 6000 })
 
-  const orders = useMemo(() => ordersQuery.data?.items ?? [], [ordersQuery.data])
-  const serverTrips = useMemo(() => tripsQuery.data?.items ?? [], [tripsQuery.data])
+  const orders = useMemo(() => ordersQuery.data ?? [], [ordersQuery.data])
+  const serverTrips = useMemo(() => tripsQuery.data ?? [], [tripsQuery.data])
   const serverTripIds = useMemo(() => new Set(serverTrips.map((trip) => trip.id)), [serverTrips])
   const trips = useMemo(() => {
     const merged = [...serverTrips, ...localHistory.filter((trip) => !serverTripIds.has(trip.id))]

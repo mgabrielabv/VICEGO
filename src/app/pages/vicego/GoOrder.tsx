@@ -6,9 +6,10 @@ import { useParams } from 'react-router-dom'
 import { Badge, Button, Card, Chip, ErrorState, Skeleton } from '../../../shared/ui'
 import { ToastViewport, type ToastItem } from '../../../shared/ui/Toast'
 import { GoCourierIcon, GoMotorbikeIcon, GoTrackingIcon } from '../../../shared/ui/icons'
+import { fetchOrder, rateOrder } from '../../../shared/api/delivery'
 import { formatMoney } from '../../../shared/lib/format'
 import { useAppStore } from '../../../shared/stores/appStore'
-import type { Order, OrderStatus } from '../../../features/vicego/types'
+import type { OrderStatus } from '../../../features/vicego/types'
 import { Check, Star } from 'lucide-react'
 
 const statusLabels: Record<OrderStatus, string> = {
@@ -49,16 +50,13 @@ export default function GoOrder() {
   const setLiveActivity = useAppStore((s) => s.setLiveActivity)
   const { data: order, isLoading, isError, refetch } = useQuery({
     queryKey: ['order', id],
-    queryFn: async () => {
-      const res = await fetch(`/api/orders/${id}`)
-      if (!res.ok) throw new Error('Error')
-      return (await res.json()) as Order
-    },
+    queryFn: () => fetchOrder(id),
     refetchInterval: 2000,
     enabled: !!id,
   })
   const [progress, setProgress] = useState(0)
   const [rating, setRating] = useState(0)
+  const [ratingSubmitting, setRatingSubmitting] = useState(false)
   const [tipChoice, setTipChoice] = useState<number | null>(null)
   const [toasts, setToasts] = useState<ToastItem[]>([])
 
@@ -126,12 +124,20 @@ export default function GoOrder() {
     pushToast('Disponible cuando el repartidor esté en camino.', 'info')
   }
 
-  const handleSendRating = () => {
+  const handleSendRating = async () => {
     if (rating <= 0) {
       pushToast('Selecciona una calificación antes de enviar.', 'info')
       return
     }
-    pushToast('Gracias por tu calificación (guardada localmente).', 'success')
+    setRatingSubmitting(true)
+    try {
+      await rateOrder(id, rating)
+      pushToast('Gracias por tu calificación.', 'success')
+    } catch {
+      pushToast('No pudimos guardar tu calificación. Intenta de nuevo.', 'error')
+    } finally {
+      setRatingSubmitting(false)
+    }
   }
 
   return (
@@ -297,7 +303,7 @@ export default function GoOrder() {
               </Chip>
             ))}
           </div>
-          <Button variant="secondary" onClick={handleSendRating}>
+          <Button variant="secondary" loading={ratingSubmitting} onClick={() => void handleSendRating()}>
             Enviar calificación
           </Button>
         </Card>

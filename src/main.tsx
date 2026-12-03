@@ -16,18 +16,28 @@ function applyTheme(theme: 'dark' | 'light') {
 applyTheme(useAppStore.getState().theme)
 useAppStore.subscribe((s) => applyTheme(s.theme))
 
+const USE_MOCKS = import.meta.env.VITE_USE_MOCKS === 'true'
+
 async function enableMocking() {
+  if (!USE_MOCKS) return
   const { worker } = await import('./shared/mocks/browser')
-  return worker.start({ onUnhandledRequest: 'bypass', serviceWorker: { url: '/mockServiceWorker.js' } })
+  await worker.start({
+    onUnhandledRequest: 'bypass',
+    serviceWorker: { url: '/mockServiceWorker.js' },
+  })
 }
 
-enableMocking().finally(() => {
-  createRoot(document.getElementById('root')!).render(
-    <StrictMode>
-      <QueryClientProvider client={queryClient}>
-        <App />
-      </QueryClientProvider>
-    </StrictMode>,
-  )
-})
+void enableMocking()
+  .catch(() => {
+    // Si el worker no arranca seguimos contra el backend real.
+  })
+  .finally(() => {
+    createRoot(document.getElementById('root')!).render(
+      <StrictMode>
+        <QueryClientProvider client={queryClient}>
+          <App />
+        </QueryClientProvider>
+      </StrictMode>,
+    )
+  })
 

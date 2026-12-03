@@ -1,23 +1,35 @@
 import { describe, expect, it } from 'vitest'
-import { z } from 'zod'
+import { loginSchema, registerSchema } from './schemas'
 
-const loginSchema = z.object({
-  contact: z
-    .string()
-    .min(3)
-    .refine((v) => /@/.test(v) || /^[0-9+]{7,}$/.test(v), 'invalid'),
-})
-const otpSchema = z.object({ code: z.string().length(6) })
+const validRegister = {
+  idCard: 'V-12345678',
+  firstName: 'Ana',
+  lastName: 'Pérez',
+  email: 'ANA@example.com',
+  phone: '+584121234567',
+  birthDate: '1990-05-01',
+  cityId: 1,
+  username: 'ana_perez',
+  password: 'Password123',
+  confirmPassword: 'Password123',
+}
 
 describe('auth validation', () => {
-  it('validates login contact as email or phone', () => {
-    expect(loginSchema.safeParse({ contact: 'test@example.com' }).success).toBe(true)
-    expect(loginSchema.safeParse({ contact: '+584121234567' }).success).toBe(true)
-    expect(loginSchema.safeParse({ contact: 'nope' }).success).toBe(false)
+  it('validates backend login fields', () => {
+    expect(loginSchema.safeParse({ identifier: 'admin_prueba', password: 'Password123' }).success).toBe(
+      true,
+    )
+    expect(loginSchema.safeParse({ identifier: '   ', password: 'Password123' }).success).toBe(false)
+    expect(loginSchema.safeParse({ identifier: 'admin_prueba', password: '' }).success).toBe(false)
   })
 
-  it('validates otp length', () => {
-    expect(otpSchema.safeParse({ code: '123456' }).success).toBe(true)
-    expect(otpSchema.safeParse({ code: '123' }).success).toBe(false)
+  it('validates the registration contract', () => {
+    expect(registerSchema.safeParse(validRegister).success).toBe(true)
+    expect(registerSchema.safeParse({ ...validRegister, email: 'nope' }).success).toBe(false)
+    expect(registerSchema.safeParse({ ...validRegister, cityId: 0 }).success).toBe(false)
+    expect(registerSchema.safeParse({ ...validRegister, password: 'short' }).success).toBe(false)
+    expect(
+      registerSchema.safeParse({ ...validRegister, confirmPassword: 'Other12345' }).success,
+    ).toBe(false)
   })
 })

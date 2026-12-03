@@ -1,76 +1,294 @@
 import { zodResolver } from '@hookform/resolvers/zod'
+import { useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
-import { useLocation, useNavigate } from 'react-router-dom'
-import { z } from 'zod'
+import { Navigate, useLocation, useNavigate } from 'react-router-dom'
 import { ProductMark } from '../../app/shells/ProductMark'
+import { ApiError, loginRequest, registerRequest } from '../../shared/api/client'
+import { defaultCityId } from '../../shared/api/trips'
+import { useAppStore } from '../../shared/stores/appStore'
 import { useSessionStore } from '../../shared/stores/sessionStore'
 import { Button, Card, Input } from '../../shared/ui'
+import { loginSchema, registerSchema, type LoginForm, type RegisterForm } from './schemas'
 
-const schema = z.object({
-  contact: z
-    .string()
-    .min(3, 'Requerido')
-    .refine((v) => /@/.test(v) || /^[0-9+]{7,}$/.test(v), 'Ingresa un correo o teléfono válido'),
-})
+type LocationState = { from?: { pathname?: string; search?: string } } | null
 
-type Form = z.infer<typeof schema>
+type Mode = 'login' | 'register'
 
 export default function LoginPage() {
   const { t } = useTranslation()
   const navigate = useNavigate()
   const location = useLocation()
-  const setPendingContact = useSessionStore((s) => s.setPendingContact)
-  const {
-    register,
-    handleSubmit,
-    formState: { errors, isSubmitting },
-  } = useForm<Form>({
-    resolver: zodResolver(schema),
+  const [mode, setMode] = useState<Mode>('login')
+  const [serverError, setServerError] = useState<string | null>(null)
+
+  const isAuthenticated = useSessionStore((state) => state.isAuthenticated)
+  const loginSession = useSessionStore((state) => state.loginSession)
+  const onboardingDone = useAppStore((state) => state.onboardingDone)
+
+  const from = (location.state as LocationState)?.from
+  const deepLink =
+    from?.pathname && !from.pathname.startsWith('/auth')
+      ? `${from.pathname}${from.search ?? ''}`
+      : null
+  const destination = !onboardingDone ? '/onboarding' : (deepLink ?? '/')
+
+  const loginForm = useForm<LoginForm>({
+    resolver: zodResolver(loginSchema),
+    defaultValues: { identifier: '', password: '' },
   })
 
-  const onSubmit = async (data: Form) => {
-    const type = data.contact.includes('@') ? 'email' : 'phone'
-    await fetch('/api/auth/login', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ contact: data.contact }),
-    })
-    setPendingContact({ type, value: data.contact })
-    navigate('/auth/otp', { state: location.state })
+  const registerForm = useForm<RegisterForm>({
+    resolver: zodResolver(registerSchema),
+    defaultValues: {
+      idCard: '',
+      firstName: '',
+      lastName: '',
+      email: '',
+      phone: '',
+      birthDate: '',
+      cityId: defaultCityId(),
+      username: '',
+      password: '',
+      confirmPassword: '',
+    },
+  })
+
+  if (isAuthenticated) return <Navigate to={destination} replace />
+
+  const errorMessage = (error: unknown, fallback: string) =>
+    error instanceof ApiError ? error.message : fallback
+
+  const onLogin = async (values: LoginForm) => {
+    setServerError(null)
+    try {
+      const session = await loginRequest(values.identifier, values.password)
+      loginSession(session)
+      navigate(destination, { replace: true })
+    } catch (error) {
+      setServerError(errorMessage(error, t('auth.loginError')))
+    }
   }
 
+  const onRegister = async (values: RegisterForm) => {
+    setServerError(null)
+    try {
+      await registerRequest({
+        idCard: values.idCard,
+        firstName: values.firstName,
+        lastName: values.lastName,
+        email: values.email,
+        phone: values.phone,
+        ...(values.birthDate ? { birthDate: values.birthDate } : {}),
+        cityId: values.cityId,
+        username: values.username,
+        password: values.password,
+      })
+      const session = await loginRequest(values.username, values.password)
+      loginSession(session)
+      navigate(destination, { replace: true })
+    } catch (error) {
+      setServerError(errorMessage(error, t('auth.registerError')))
+    }
+  }
+
+  const loginSubmitting = loginForm.formState.isSubmitting
+  const registerSubmitting = registerForm.formState.isSubmitting
+
   return (
-    <div data-app="go" className="relative min-h-screen flex items-center justify-center bg-app-bg p-6 text-app-text overflow-hidden">
+    <div
+      data-app="go"
+      className="relative flex min-h-screen items-center justify-center overflow-hidden bg-app-bg p-6 text-app-text"
+    >
       <div
         className="pointer-events-none absolute -top-32 left-1/2 h-80 w-80 -translate-x-1/2 rounded-full bg-app-accent/15 blur-3xl"
         aria-hidden="true"
       />
-      <Card className="relative w-full max-w-md space-y-6 p-6 md:p-8">
+      <Card
+        className={`relative w-full space-y-6 p-6 md:p-8 ${mode === 'register' ? 'max-w-2xl' : 'max-w-md'}`}
+      >
         <div className="flex flex-col items-center gap-3 text-center">
           <div className="flex items-center gap-3">
             <ProductMark variant="go" />
-            <span className="text-app-border-strong" aria-hidden="true">·</span>
+            <span className="text-app-border-strong" aria-hidden="true">
+              ·
+            </span>
             <ProductMark variant="rides" compact />
           </div>
           <div>
-            <p className="text-xs font-medium uppercase tracking-[0.2em] text-app-muted">Una cuenta · Dos experiencias</p>
-            <h1 className="mt-1 font-display text-2xl text-app-text">{t('auth.title')}</h1>
-            <p className="mt-1 text-sm text-app-muted">{t('auth.subtitle')}</p>
+            <p className="text-xs font-medium uppercase tracking-[0.2em] text-app-muted">
+              Una cuenta · Dos experiencias
+            </p>
+            <h1 className="mt-1 font-display text-2xl text-app-text">
+              {mode === 'login' ? t('auth.title') : t('auth.registerTitle')}
+            </h1>
+            <p className="mt-1 text-sm text-app-muted">
+              {mode === 'login' ? t('auth.subtitle') : t('auth.registerSubtitle')}
+            </p>
           </div>
         </div>
-        <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
-          <Input
-            {...register('contact')}
-            label={`${t('auth.email')} / ${t('auth.phone')}`}
-            placeholder="tu@correo.com o +58..."
-            autoComplete="username"
-            error={errors.contact?.message}
-          />
-          <Button type="submit" className="w-full" loading={isSubmitting}>
-            {t('auth.continue')}
-          </Button>
-        </form>
+
+        <div className="grid grid-cols-2 gap-2 rounded-chip bg-app-elevated p-1" role="tablist">
+          <button
+            type="button"
+            role="tab"
+            aria-selected={mode === 'login'}
+            onClick={() => {
+              setMode('login')
+              setServerError(null)
+            }}
+            className={`rounded-chip px-3 py-2 text-sm font-semibold transition-colors ${
+              mode === 'login' ? 'bg-app-accent text-white shadow-sm' : 'text-app-muted hover:text-app-text'
+            }`}
+          >
+            {t('auth.signIn')}
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={mode === 'register'}
+            onClick={() => {
+              setMode('register')
+              setServerError(null)
+            }}
+            className={`rounded-chip px-3 py-2 text-sm font-semibold transition-colors ${
+              mode === 'register' ? 'bg-app-accent text-white shadow-sm' : 'text-app-muted hover:text-app-text'
+            }`}
+          >
+            {t('auth.createAccount')}
+          </button>
+        </div>
+
+        {mode === 'login' ? (
+          <form
+            onSubmit={loginForm.handleSubmit(onLogin)}
+            className="space-y-4"
+            noValidate
+          >
+            <Input
+              {...loginForm.register('identifier')}
+              label={t('auth.identifier')}
+              placeholder="admin_prueba o tu@correo.com"
+              autoComplete="username"
+              error={loginForm.formState.errors.identifier?.message}
+            />
+            <Input
+              {...loginForm.register('password')}
+              type="password"
+              label={t('auth.password')}
+              placeholder="••••••••"
+              autoComplete="current-password"
+              error={loginForm.formState.errors.password?.message}
+            />
+            {serverError && (
+              <p className="text-sm text-app-danger" role="alert">
+                {serverError}
+              </p>
+            )}
+            <Button type="submit" className="w-full" loading={loginSubmitting}>
+              {t('auth.signIn')}
+            </Button>
+            <p className="text-center text-xs text-app-muted">{t('auth.demoHint')}</p>
+          </form>
+        ) : (
+          <form
+            onSubmit={registerForm.handleSubmit(onRegister)}
+            className="grid gap-4 sm:grid-cols-2"
+            noValidate
+          >
+            <Input
+              {...registerForm.register('firstName')}
+              label={t('auth.firstName')}
+              autoComplete="given-name"
+              error={registerForm.formState.errors.firstName?.message}
+            />
+            <Input
+              {...registerForm.register('lastName')}
+              label={t('auth.lastName')}
+              autoComplete="family-name"
+              error={registerForm.formState.errors.lastName?.message}
+            />
+            <Input
+              {...registerForm.register('idCard')}
+              label={t('auth.idCard')}
+              placeholder="V-12345678"
+              error={registerForm.formState.errors.idCard?.message}
+            />
+            <Input
+              {...registerForm.register('phone')}
+              label={t('auth.phone')}
+              placeholder="+58 412 000 0000"
+              autoComplete="tel"
+              error={registerForm.formState.errors.phone?.message}
+            />
+            <Input
+              {...registerForm.register('email')}
+              type="email"
+              label={t('auth.email')}
+              placeholder="tu@correo.com"
+              autoComplete="email"
+              error={registerForm.formState.errors.email?.message}
+            />
+            <Input
+              {...registerForm.register('username')}
+              label={t('auth.username')}
+              placeholder="mi_usuario"
+              autoComplete="username"
+              error={registerForm.formState.errors.username?.message}
+            />
+            <Input
+              {...registerForm.register('password')}
+              type="password"
+              label={t('auth.password')}
+              autoComplete="new-password"
+              error={registerForm.formState.errors.password?.message}
+            />
+            <Input
+              {...registerForm.register('confirmPassword')}
+              type="password"
+              label={t('auth.confirmPassword')}
+              autoComplete="new-password"
+              error={registerForm.formState.errors.confirmPassword?.message}
+            />
+            <Input
+              {...registerForm.register('birthDate')}
+              type="date"
+              label={t('auth.birthDate')}
+              error={registerForm.formState.errors.birthDate?.message}
+            />
+            <Input
+              {...registerForm.register('cityId')}
+              type="number"
+              min={1}
+              label={t('auth.cityId')}
+              hint="Usa el id de una ciudad existente en el backend."
+              error={registerForm.formState.errors.cityId?.message}
+            />
+            {serverError && (
+              <p className="text-sm text-app-danger sm:col-span-2" role="alert">
+                {serverError}
+              </p>
+            )}
+            <div className="sm:col-span-2">
+              <Button type="submit" className="w-full" loading={registerSubmitting}>
+                {t('auth.submitRegister')}
+              </Button>
+            </div>
+          </form>
+        )}
+
+        <div className="border-t border-app-border pt-4 text-center text-xs text-app-muted">
+          <button
+            type="button"
+            onClick={() => {
+              setMode(mode === 'login' ? 'register' : 'login')
+              setServerError(null)
+            }}
+            className="font-medium text-app-accent transition-colors hover:text-app-accent/80"
+          >
+            {mode === 'login' ? t('auth.noAccount') : t('auth.haveAccount')}
+          </button>
+        </div>
       </Card>
     </div>
   )

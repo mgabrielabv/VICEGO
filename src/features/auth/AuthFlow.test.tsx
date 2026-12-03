@@ -6,7 +6,6 @@ import '../../shared/lib/i18n'
 import { useAppStore } from '../../shared/stores/appStore'
 import { useSessionStore } from '../../shared/stores/sessionStore'
 import LoginPage from './LoginPage'
-import OtpPage from './OtpPage'
 
 import { ProtectedRoute } from '../../app/router/ProtectedRoute'
 
@@ -23,7 +22,6 @@ function App({ initialEntries = ['/auth'] }: { initialEntries?: string[] }) {
     <MemoryRouter initialEntries={initialEntries} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
       <Routes>
         <Route path="/auth" element={<LoginPage />} />
-        <Route path="/auth/otp" element={<OtpPage />} />
         <Route path="/onboarding" element={<div>ONBOARDING</div>} />
         <Route element={<ProtectedRoute />}>
           <Route path="/go" element={<Protected />} />
@@ -35,10 +33,42 @@ function App({ initialEntries = ['/auth'] }: { initialEntries?: string[] }) {
   )
 }
 
+function sessionResponse() {
+  return new Response(
+    JSON.stringify({
+      ok: true,
+      data: {
+        accessToken: 'access-token',
+        tokenType: 'Bearer',
+        expiresIn: 900,
+        user: {
+          id: 'u1',
+          username: 'vice_user',
+          email: 'test@vice.app',
+          profiles: [{ id: 1, name: 'Pasajero' }],
+        },
+      },
+    }),
+    { status: 200, headers: { 'Content-Type': 'application/json' } },
+  )
+}
+
+async function signIn(user: ReturnType<typeof userEvent.setup>) {
+  await user.type(screen.getByPlaceholderText(/admin_prueba/i), 'admin_prueba')
+  await user.type(screen.getByPlaceholderText('••••••••'), 'Password123')
+  await user.click(screen.getByRole('button', { name: /iniciar sesión/i }))
+}
+
 describe('auth flow', () => {
   beforeEach(() => {
     localStorage.clear()
-    useSessionStore.setState({ user: null, isAuthenticated: false, pendingContact: null, _hasHydrated: true })
+    useSessionStore.setState({
+      user: null,
+      isAuthenticated: false,
+      accessToken: null,
+      expiresAt: null,
+      _hasHydrated: true,
+    })
     useAppStore.setState({ onboardingDone: true, lastProduct: 'go', _hasHydrated: true })
     vi.restoreAllMocks()
     vi.stubGlobal('matchMedia', (query: string) => ({
@@ -53,42 +83,36 @@ describe('auth flow', () => {
     }))
   })
 
-  it('login -> otp guarda sesión y permite ruta protegida', async () => {
+  it('login guarda la sesión del backend y permite la ruta protegida', async () => {
     const user = userEvent.setup()
-    vi.spyOn(globalThis, 'fetch')
-      .mockResolvedValueOnce(new Response(JSON.stringify({ ok: true, contact: 'test@vice.app' }), { status: 200, headers: { 'Content-Type': 'application/json' } }))
-      .mockResolvedValueOnce(new Response(JSON.stringify({ ok: true, user: { id: 'u1', name: 'Vice User', email: 'test@vice.app' } }), { status: 200, headers: { 'Content-Type': 'application/json' } }))
+    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(sessionResponse())
 
     render(<App />)
-
-    await user.type(screen.getByPlaceholderText(/tu@correo\.com/i), 'test@vice.app')
-    await user.click(screen.getByRole('button', { name: /continuar/i }))
-
-    await screen.findByPlaceholderText('123456')
-    await user.type(screen.getByPlaceholderText('123456'), '123456')
-    await user.click(screen.getByRole('button', { name: /verificar/i }))
+    await signIn(user)
 
     await waitFor(() => expect(useSessionStore.getState().isAuthenticated).toBe(true))
     expect(useSessionStore.getState().user?.email).toBe('test@vice.app')
+    expect(useSessionStore.getState().accessToken).toBe('access-token')
     expect(localStorage.getItem('vice-session')).toContain('"isAuthenticated":true')
-    // Without a deep link the user lands on the shared VICE home, not directly in a product.
+    expect(localStorage.getItem('vice-session')).toContain('access-token')
+
+    const [url, init] = fetchSpy.mock.calls[0]!
+    expect(String(url)).toContain('/api/auth/login')
+    expect(init?.method).toBe('POST')
+    expect(JSON.parse(String(init?.body))).toEqual({
+      identifier: 'admin_prueba',
+      password: 'Password123',
+    })
+
     await screen.findByText('VICE_HOME')
   })
 
-  it('respeta state.from tras login -> otp desde ruta protegida', async () => {
+  it('respeta state.from tras iniciar sesión desde una ruta protegida', async () => {
     const user = userEvent.setup()
-    vi.spyOn(globalThis, 'fetch')
-      .mockResolvedValueOnce(new Response(JSON.stringify({ ok: true, contact: 'test@vice.app' }), { status: 200, headers: { 'Content-Type': 'application/json' } }))
-      .mockResolvedValueOnce(new Response(JSON.stringify({ ok: true, user: { id: 'u1', name: 'Vice User', email: 'test@vice.app' } }), { status: 200, headers: { 'Content-Type': 'application/json' } }))
+    vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(sessionResponse())
 
     render(<App initialEntries={['/go/cart']} />)
-
-    await user.type(screen.getByPlaceholderText(/tu@correo\.com/i), 'test@vice.app')
-    await user.click(screen.getByRole('button', { name: /continuar/i }))
-
-    await screen.findByPlaceholderText('123456')
-    await user.type(screen.getByPlaceholderText('123456'), '123456')
-    await user.click(screen.getByRole('button', { name: /verificar/i }))
+    await signIn(user)
 
     await screen.findByText('DEEP_TARGET_CART')
   })

@@ -12,6 +12,7 @@ import {
   Skeleton,
 } from '../../../shared/ui'
 import { formatMoney } from '../../../shared/lib/format'
+import { fetchTrips } from '../../../shared/api/trips'
 import type { Trip, TripStatus } from '../../../features/viceRides/types'
 
 const statusLabels: Record<TripStatus, string> = {
@@ -33,14 +34,10 @@ const rideTypeLabels: Record<Trip['type'], string> = {
 export default function RidesHistory() {
   const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ['rides-history'],
-    queryFn: async () => {
-      const res = await fetch('/api/rides/history')
-      if (!res.ok) throw new Error('Error al cargar historial')
-      return (await res.json()) as { items: Trip[] }
-    },
-    refetchInterval: 4000,
+    queryFn: fetchTrips,
+    refetchInterval: 8000,
   })
-  const items = data?.items ?? []
+  const items = data ?? []
 
   return (
     <div className="mx-auto max-w-4xl space-y-5 p-4 md:p-8">

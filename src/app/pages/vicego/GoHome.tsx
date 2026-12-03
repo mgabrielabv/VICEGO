@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query'
+import { useMutation, useQuery } from '@tanstack/react-query'
 import {
   ArrowRight,
   ChevronDown,
@@ -17,12 +17,15 @@ import {
 import { useMemo, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import {
+  Button,
   CoachMarks,
+  EmptyState,
   ErrorState,
   GoOffersIcon,
   Skeleton,
   type CoachStep,
 } from '../../../shared/ui'
+import { bootstrapCatalog, fetchCommerces } from '../../../shared/api/delivery'
 import { formatMoney } from '../../../shared/lib/format'
 import { useRidesStore } from '../../../features/viceRides/store'
 import { useSessionStore } from '../../../shared/stores/sessionStore'
@@ -135,15 +138,17 @@ export default function GoHome() {
   const savedPlaces = useRidesStore((s) => s.savedPlaces)
 
   const { data, isLoading, isError, refetch } = useQuery({
-    queryKey: ['restaurants', 'home'],
-    queryFn: async () => {
-      const res = await fetch('/api/restaurants')
-      if (!res.ok) throw new Error('Error')
-      return (await res.json()) as { items: Restaurant[] }
-    },
+    queryKey: ['commerces'],
+    queryFn: () => fetchCommerces(100),
   })
 
-  const items = useMemo(() => data?.items ?? [], [data])
+  const canSeedCatalog = user?.profiles.some((profile) => profile.name === 'Superusuario') ?? false
+  const seedCatalog = useMutation({
+    mutationFn: bootstrapCatalog,
+    onSuccess: () => void refetch(),
+  })
+
+  const items = useMemo(() => data ?? [], [data])
   const favorites = useMemo(() => items.filter((r) => r.promo).slice(0, 6), [items])
   const nearby = useMemo(() => items.filter((r) => r.etaMax <= 30).slice(0, 4), [items])
   const mostOrdered = useMemo(() => [...items].sort((a, b) => b.rating - a.rating).slice(0, 6), [items])
@@ -239,70 +244,100 @@ export default function GoHome() {
 
         {isError && (
           <ErrorState
-            title="No pudimos cargar los restaurantes"
+            title="No pudimos cargar los comercios"
             message="Revisa tu conexión e inténtalo de nuevo."
             onRetry={() => void refetch()}
           />
         )}
 
-        {/* Favorites */}
-        <section className="space-y-4">
-          <div className="flex items-center justify-between gap-3">
-            <h2 className="font-display text-xl tracking-[0.02em] text-app-text md:text-2xl">Favoritos de la ciudad</h2>
-            <Link to="/go/search" className="shrink-0 text-sm font-medium text-app-accent transition-colors hover:text-app-accent/80">
-              Ver todo
-            </Link>
-          </div>
-          {isLoading ? (
-            <div className="flex gap-3 overflow-hidden">
-              {Array.from({ length: 3 }).map((_, i) => (
-                <Skeleton key={i} className="h-56 w-64 shrink-0 rounded-card" />
-              ))}
-            </div>
-          ) : (
-            <div className="flex snap-x snap-mandatory gap-3 overflow-x-auto pb-2">
-              {(favorites.length > 0 ? favorites : items.slice(0, 4)).map((r) => (
-                <div key={r.id} className="snap-start">
-                  <FavoriteCard r={r} />
+        {!isLoading && !isError && items.length === 0 && (
+          <EmptyState
+            title="Aún no hay comercios activos"
+            description={
+              canSeedCatalog
+                ? 'El catálogo vive en MongoDB. Como Superusuario puedes cargar los comercios demo.'
+                : 'El catálogo está vacío. Pide a un administrador que registre comercios.'
+            }
+            action={
+              canSeedCatalog ? (
+                <Button loading={seedCatalog.isPending} onClick={() => seedCatalog.mutate()}>
+                  Cargar catálogo demo
+                </Button>
+              ) : undefined
+            }
+          />
+        )}
+
+        {seedCatalog.isError && (
+          <ErrorState
+            title="No se pudo cargar el catálogo"
+            message="Solo un Superusuario puede crear comercios. Verifica tu sesión."
+            onRetry={() => seedCatalog.mutate()}
+          />
+        )}
+
+        {items.length > 0 && (
+          <>
+            {/* Favorites */}
+            <section className="space-y-4">
+              <div className="flex items-center justify-between gap-3">
+                <h2 className="font-display text-xl tracking-[0.02em] text-app-text md:text-2xl">Favoritos de la ciudad</h2>
+                <Link to="/go/search" className="shrink-0 text-sm font-medium text-app-accent transition-colors hover:text-app-accent/80">
+                  Ver todo
+                </Link>
+              </div>
+              {isLoading ? (
+                <div className="flex gap-3 overflow-hidden">
+                  {Array.from({ length: 3 }).map((_, i) => (
+                    <Skeleton key={i} className="h-56 w-64 shrink-0 rounded-card" />
+                  ))}
                 </div>
-              ))}
-            </div>
-          )}
-        </section>
+              ) : (
+                <div className="flex snap-x snap-mandatory gap-3 overflow-x-auto pb-2">
+                  {(favorites.length > 0 ? favorites : items.slice(0, 4)).map((r) => (
+                    <div key={r.id} className="snap-start">
+                      <FavoriteCard r={r} />
+                    </div>
+                  ))}
+                </div>
+              )}
+            </section>
 
-        {/* Nearby */}
-        <section className="space-y-4">
-          <div className="flex items-center justify-between gap-3">
-            <h2 className="font-display text-xl tracking-[0.02em] text-app-text md:text-2xl">Cerca de ti</h2>
-            <span className="shrink-0 text-xs font-medium text-app-muted">Menos de 30 min</span>
-          </div>
-          {isLoading ? (
-            <div className="space-y-3">
-              {Array.from({ length: 2 }).map((_, i) => (
-                <Skeleton key={i} className="h-24 rounded-card" />
-              ))}
-            </div>
-          ) : (
-            <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-              {(nearby.length > 0 ? nearby : items.slice(0, 4)).map((r) => (
-                <NearbyRow key={r.id} r={r} />
-              ))}
-            </div>
-          )}
-        </section>
+            {/* Nearby */}
+            <section className="space-y-4">
+              <div className="flex items-center justify-between gap-3">
+                <h2 className="font-display text-xl tracking-[0.02em] text-app-text md:text-2xl">Cerca de ti</h2>
+                <span className="shrink-0 text-xs font-medium text-app-muted">Menos de 30 min</span>
+              </div>
+              {isLoading ? (
+                <div className="space-y-3">
+                  {Array.from({ length: 2 }).map((_, i) => (
+                    <Skeleton key={i} className="h-24 rounded-card" />
+                  ))}
+                </div>
+              ) : (
+                <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+                  {(nearby.length > 0 ? nearby : items.slice(0, 4)).map((r) => (
+                    <NearbyRow key={r.id} r={r} />
+                  ))}
+                </div>
+              )}
+            </section>
 
-        {/* Most ordered */}
-        <section className="space-y-4">
-          <div className="flex items-center gap-2">
-            <GoOffersIcon className="text-app-accent" size={20} />
-            <h2 className="font-display text-xl tracking-[0.02em] text-app-text md:text-2xl">Los más pedidos</h2>
-          </div>
-          <div className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-4">
-            {isLoading
-              ? Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="h-48 rounded-card" />)
-              : mostOrdered.map((r) => <PopularCard key={r.id} r={r} />)}
-          </div>
-        </section>
+            {/* Most ordered */}
+            <section className="space-y-4">
+              <div className="flex items-center gap-2">
+                <GoOffersIcon className="text-app-accent" size={20} />
+                <h2 className="font-display text-xl tracking-[0.02em] text-app-text md:text-2xl">Los más pedidos</h2>
+              </div>
+              <div className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-4">
+                {isLoading
+                  ? Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="h-48 rounded-card" />)
+                  : mostOrdered.map((r) => <PopularCard key={r.id} r={r} />)}
+              </div>
+            </section>
+          </>
+        )}
       </main>
 
       <CoachMarks

@@ -470,8 +470,8 @@ function makeMenu(
               : base
 
         const modifiers = [
-          ...(si % 2 === 0 ? modSets.extras : []),
-          ...(title === 'Bebidas' ? [] : modSets.salsa),
+          ...(si % 2 === 0 ? (modSets.extras ?? []) : []),
+          ...(title === 'Bebidas' ? [] : (modSets.salsa ?? [])),
         ].slice(0, 2)
 
         const description =

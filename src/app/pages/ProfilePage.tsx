@@ -12,6 +12,7 @@ import {
 } from '../../shared/ui'
 import { useAppStore } from '../../shared/stores/appStore'
 import { useSessionStore } from '../../shared/stores/sessionStore'
+import { logoutRequest } from '../../shared/api/client'
 import { useAppSwitch } from '../switch/useAppSwitch'
 
 export default function ProfilePage() {
@@ -20,6 +21,11 @@ export default function ProfilePage() {
   const liveActivity = useAppStore((s) => s.liveActivity)
   const lastProduct = useAppStore((s) => s.lastProduct)
   const { switchTo } = useAppSwitch()
+
+  const handleLogout = async () => {
+    await logoutRequest()
+    logout()
+  }
 
   const initials = (user?.name ?? 'VU')
     .split(' ')
@@ -44,9 +50,29 @@ export default function ProfilePage() {
             <h2 className="truncate font-semibold text-lg text-app-text">{user?.name ?? 'Vice User'}</h2>
             <Badge tone="accent">Cuenta única</Badge>
           </div>
-          <p className="truncate text-sm text-app-muted">{user?.email ?? user?.phone}</p>
+          <p className="truncate text-sm text-app-muted">
+            {user?.email ?? user?.phone ?? user?.username ?? 'Cuenta VICE'}
+          </p>
         </div>
       </Card>
+
+      {user?.profiles && user.profiles.length > 0 && (
+        <Card className="space-y-3 p-5 md:p-6">
+          <div className="space-y-1">
+            <h2 className="font-display text-lg text-app-text">Perfiles activos</h2>
+            <p className="text-xs text-app-muted">
+              Los permisos de ViceGO y ViceRides dependen de los perfiles asignados a tu cuenta.
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            {user.profiles.map((profile) => (
+              <Badge key={profile.id} tone="accent">
+                {profile.name}
+              </Badge>
+            ))}
+          </div>
+        </Card>
+      )}
 
       <Card className="space-y-4 p-5 md:p-6">
         <div className="space-y-1">
@@ -127,7 +153,7 @@ export default function ProfilePage() {
         </Link>
       </Card>
 
-      <Button variant="secondary" className="w-full sm:w-auto" onClick={logout}>
+      <Button variant="secondary" className="w-full sm:w-auto" onClick={() => void handleLogout()}>
         {t('auth.logout')}
       </Button>
     </div>

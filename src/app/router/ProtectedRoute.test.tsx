@@ -19,10 +19,23 @@ function AppRoutes() {
   )
 }
 
+const signedIn = {
+  user: { id: '1', name: 'U', profiles: [] },
+  isAuthenticated: true,
+  accessToken: 'token',
+  _hasHydrated: true,
+}
+
 describe('ProtectedRoute', () => {
   beforeEach(() => {
     localStorage.clear()
-    useSessionStore.setState({ user: null, isAuthenticated: false, pendingContact: null, _hasHydrated: true })
+    useSessionStore.setState({
+      user: null,
+      isAuthenticated: false,
+      accessToken: null,
+      expiresAt: null,
+      _hasHydrated: true,
+    })
     useAppStore.setState({ onboardingDone: true, _hasHydrated: true })
   })
 
@@ -32,13 +45,13 @@ describe('ProtectedRoute', () => {
   })
 
   it('allows access when authenticated and onboarding done', () => {
-    useSessionStore.setState({ user: { id: '1', name: 'U' }, isAuthenticated: true, pendingContact: null, _hasHydrated: true })
+    useSessionStore.setState(signedIn)
     render(<AppRoutes />)
     expect(screen.getByText('GO')).toBeInTheDocument()
   })
 
   it('redirects to /onboarding when authenticated but onboarding not done', () => {
-    useSessionStore.setState({ user: { id: '1', name: 'U' }, isAuthenticated: true, pendingContact: null, _hasHydrated: true })
+    useSessionStore.setState(signedIn)
     useAppStore.setState({ onboardingDone: false, _hasHydrated: true })
     render(<AppRoutes />)
     expect(screen.getByText('ONBOARDING')).toBeInTheDocument()

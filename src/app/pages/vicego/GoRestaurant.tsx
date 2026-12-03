@@ -14,21 +14,10 @@ import {
   Sheet,
   Skeleton,
 } from '../../../shared/ui'
+import { fetchRestaurant, menuForRestaurant } from '../../../shared/api/delivery'
 import { formatMoney } from '../../../shared/lib/format'
 import { useCartStore } from '../../../features/vicego/cartStore'
-import type { MenuItem, MenuSection, Restaurant } from '../../../features/vicego/types'
-
-function useMenu(id: string) {
-  return useQuery({
-    queryKey: ['menu', id],
-    queryFn: async () => {
-      const res = await fetch(`/api/restaurants/${id}/menu`)
-      if (!res.ok) throw new Error('No pudimos cargar el menú')
-      return (await res.json()) as { sections: MenuSection[] }
-    },
-    enabled: !!id,
-  })
-}
+import type { MenuItem } from '../../../features/vicego/types'
 
 export default function GoRestaurant() {
   const { id = '' } = useParams()
@@ -39,15 +28,10 @@ export default function GoRestaurant() {
     refetch,
   } = useQuery({
     queryKey: ['restaurant', id],
-    queryFn: async () => {
-      const res = await fetch(`/api/restaurants/${id}`)
-      if (!res.ok) throw new Error('No pudimos cargar el restaurante')
-      return (await res.json()) as Restaurant
-    },
+    queryFn: () => fetchRestaurant(id),
     enabled: !!id,
   })
-  const { data: menu, isError: menuError, refetch: refetchMenu } = useMenu(id)
-  const sections = menu?.sections ?? []
+  const sections = useMemo(() => (r ? menuForRestaurant(r) : []), [r])
   const [selected, setSelected] = useState<MenuItem | null>(null)
   const [qty, setQty] = useState(1)
   const [opts, setOpts] = useState<Record<string, string[]>>({})
@@ -211,11 +195,11 @@ export default function GoRestaurant() {
           </div>
         )}
 
-        {menuError ? (
+        {sections.length === 0 ? (
           <ErrorState
-            title="No pudimos cargar el menú"
-            message="Inténtalo de nuevo para ver los platos disponibles."
-            onRetry={() => void refetchMenu()}
+            title="Menú no disponible"
+            message="Este comercio no tiene platos publicados todavía."
+            onRetry={() => void refetch()}
           />
         ) : (
           <div className="gap-6 md:grid md:grid-cols-[220px,1fr]">

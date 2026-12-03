@@ -18,7 +18,12 @@ import {
 import { CITY } from '../../../shared/lib/constants'
 import { formatMoney } from '../../../shared/lib/format'
 import { useAppStore } from '../../../shared/stores/appStore'
-import { useRidesStore } from '../../../features/viceRides/store'
+import {
+  createOrder,
+  PAYMENT_OPTIONS,
+  type PaymentMethod,
+} from '../../../shared/api/delivery'
+import { useAddressBook } from '../../../shared/api/useAddressBook'
 import { validateCoupon } from '../../../features/vicego/coupons'
 import { calcCartTotals, useCartStore } from '../../../features/vicego/cartStore'
 
@@ -32,12 +37,11 @@ type AddressForm = z.infer<typeof addressSchema>
 export default function GoCheckout() {
   const navigate = useNavigate()
   const { lines, tipPercent, tipCustom, couponCode, clear } = useCartStore()
-  const savedPlaces = useRidesStore((s) => s.savedPlaces)
-  const addSavedPlace = useRidesStore((s) => s.addSavedPlace)
+  const { addresses: storedAddresses, addAddress } = useAddressBook()
   const setLiveActivity = useAppStore((s) => s.setLiveActivity)
 
-  const [selectedId, setSelectedId] = useState<string>(() => savedPlaces[0]?.id ?? 'default')
-  const [payment, setPayment] = useState('tarjeta')
+  const [selectedId, setSelectedId] = useState<string>(() => storedAddresses[0]?.id ?? 'default')
+  const [payment, setPayment] = useState<PaymentMethod>('TARJETA')
   const [instructions, setInstructions] = useState('')
   const [adding, setAdding] = useState(false)
   const [submitting, setSubmitting] = useState(false)
@@ -51,10 +55,10 @@ export default function GoCheckout() {
 
   const addresses = useMemo(
     () =>
-      savedPlaces.length > 0
-        ? savedPlaces
+      storedAddresses.length > 0
+        ? storedAddresses
         : [{ id: 'default', label: 'Casa', line1: 'Av. Principal, Maracaibo', lat: CITY.center.lat, lng: CITY.center.lng }],
-    [savedPlaces],
+    [storedAddresses],
   )
   const activeAddress = addresses.find((a) => a.id === selectedId) ?? addresses[0]
 
@@ -96,9 +100,9 @@ export default function GoCheckout() {
     setSubmitError(null)
     setSubmitting(true)
     try {
-      const payload = {
-        restaurantId: lines[0]?.restaurantId,
-        restaurantName: lines[0]?.restaurantName,
+      const orderId = await createOrder({
+        restaurantId: lines[0]?.restaurantId ?? '',
+        restaurantName: lines[0]?.restaurantName ?? 'ViceGO',
         lines,
         subtotal: totals.subtotal,
         fee: totals.effectiveFee,
@@ -108,22 +112,15 @@ export default function GoCheckout() {
         address: activeAddress?.line1 ?? 'Dirección guardada',
         payment,
         instructions,
-      }
-      const res = await fetch('/api/orders', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload),
       })
-      if (!res.ok) throw new Error('No se pudo confirmar el pedido')
-      const order = (await res.json()) as { id: string }
       setSuccess(true)
       setLiveActivity({
         app: 'go',
         message: `Pedido en ${lines[0]?.restaurantName ?? 'ViceGO'}`,
-        to: `/go/order/${order.id}`,
+        to: `/go/order/${orderId}`,
       })
       clear()
-      setTimeout(() => navigate(`/go/order/${order.id}`, { replace: true }), 1100)
+      setTimeout(() => navigate(`/go/order/${orderId}`, { replace: true }), 1100)
     } catch {
       setSubmitError('No pudimos enviar tu pedido. Intenta de nuevo.')
     } finally {
@@ -183,7 +180,7 @@ export default function GoCheckout() {
             className="space-y-3 border-t border-app-border pt-4"
             onSubmit={form.handleSubmit((v) => {
               const id = `addr-${Date.now()}`
-              addSavedPlace({
+              void addAddress({
                 id,
                 label: v.label,
                 line1: v.line1,
@@ -235,15 +232,13 @@ export default function GoCheckout() {
           <span>Método de pago</span>
         </div>
         <div className="flex flex-wrap gap-2">
-          {(
-            [
-              ['tarjeta', 'Tarjeta'],
-              ['efectivo', 'Efectivo'],
-              ['billetera', 'Billetera VICE'],
-            ] as const
-          ).map(([v, l]) => (
-            <Chip key={v} selected={payment === v} onClick={() => setPayment(v)}>
-              {l}
+          {PAYMENT_OPTIONS.map((option) => (
+            <Chip
+              key={option.value}
+              selected={payment === option.value}
+              onClick={() => setPayment(option.value)}
+            >
+              {option.label}
             </Chip>
           ))}
         </div>

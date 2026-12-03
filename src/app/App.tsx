@@ -12,7 +12,6 @@ import { ReloadPrompt } from './ReloadPrompt'
 
 const Styleguide = lazy(() => import('./pages/Styleguide'))
 const LoginPage = lazy(() => import('../features/auth/LoginPage'))
-const OtpPage = lazy(() => import('../features/auth/OtpPage'))
 const OnboardingPage = lazy(() => import('../features/onboarding/OnboardingPage'))
 const ViceHome = lazy(() => import('./pages/ViceHome'))
 const ActivityPage = lazy(() => import('./pages/ActivityPage'))
@@ -97,7 +96,6 @@ function Routed() {
           <Route path="/" element={<PageTransition><ViceRoot /></PageTransition>} />
           <Route path="/onboarding" element={<PageTransition><OnboardingGate><OnboardingPage /></OnboardingGate></PageTransition>} />
           <Route path="/auth" element={<PageTransition><AuthGate><LoginPage /></AuthGate></PageTransition>} />
-          <Route path="/auth/otp" element={<PageTransition><AuthGate><OtpPage /></AuthGate></PageTransition>} />
           <Route path="/styleguide" element={<PageTransition><Styleguide /></PageTransition>} />
           <Route path="/offline" element={<PageTransition><OfflinePage /></PageTransition>} />
 

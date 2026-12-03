@@ -13,6 +13,7 @@ import {
   ToastViewport,
   type ToastItem,
 } from '../../../shared/ui'
+import { fetchOrders } from '../../../shared/api/delivery'
 import { formatMoney } from '../../../shared/lib/format'
 import { useCartStore } from '../../../features/vicego/cartStore'
 import type { Order, OrderStatus } from '../../../features/vicego/types'
@@ -33,15 +34,11 @@ export default function GoOrders() {
 
   const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ['orders'],
-    queryFn: async () => {
-      const res = await fetch('/api/orders')
-      if (!res.ok) throw new Error('Error al cargar pedidos')
-      return (await res.json()) as { items: Order[] }
-    },
+    queryFn: () => fetchOrders(100),
     refetchInterval: 4000,
   })
 
-  const items = useMemo(() => data?.items ?? [], [data])
+  const items = useMemo(() => data ?? [], [data])
   const active = useMemo(() => items.filter((o) => o.status !== 'delivered' && o.status !== 'cancelled'), [items])
   const past = useMemo(() => items.filter((o) => o.status === 'delivered' || o.status === 'cancelled'), [items])
   const list = tab === 'active' ? active : past

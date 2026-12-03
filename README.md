@@ -39,6 +39,32 @@ npm run test      # Vitest (run)
 npm run format    # Prettier
 ```
 
+## Conectar con el backend local
+
+El frontend usa el backend real por defecto (`VITE_USE_MOCKS=false`) y envía
+`/api/*` al gateway en `http://127.0.0.1:8080`. Copia `.env.example` a `.env`;
+deja `VITE_API_URL` vacío para usar el proxy local. Para datos simulados,
+activa `VITE_USE_MOCKS=true`.
+
+Configura las variables de los servicios backend desde sus `.env.example` y
+rellena las credenciales de desarrollo. Los proyectos backend son independientes;
+instala sus dependencias y las del orquestador desde `ViceRides-Backend/`:
+
+```bash
+pnpm install
+pnpm --dir cache-service install
+pnpm --dir auth-service install
+pnpm --dir api-viajes install
+pnpm --dir api-delivery install
+pnpm --dir gateway install
+docker compose up -d gateway
+pnpm dev
+```
+
+En otra terminal, desde `base de datos/`, ejecuta `npm run dev`. El frontend
+depende de que el gateway responda en `http://127.0.0.1:8080/healthz` y de que
+los servicios estén configurados con sus bases de datos de desarrollo.
+
 ## Estructura principal
 
 ```

@@ -10,7 +10,7 @@ import { useReducedMotion } from '../../../shared/hooks/useReducedMotion'
 import { formatMoney } from '../../../shared/lib/format'
 import { useAppStore } from '../../../shared/stores/appStore'
 import { useRidesStore } from '../../../features/viceRides/store'
-import type { Trip } from '../../../features/viceRides/types'
+import { cancelTrip, fetchTrip, rateTrip } from '../../../shared/api/trips'
 
 const statusText: Record<string, string> = {
   searching: 'Buscando conductor',
@@ -60,12 +60,11 @@ export default function RidesTrip() {
     refetch,
   } = useQuery({
     queryKey: ['trip', id],
-    queryFn: async () => {
-      const res = await fetch(`/api/rides/${id}`)
-      if (!res.ok) throw new Error('Error')
-      return (await res.json()) as Trip
+    queryFn: () => fetchTrip(id),
+    refetchInterval: (query) => {
+      const status = query.state.data?.status
+      return status === 'completed' || status === 'cancelled' ? false : 5000
     },
-    refetchInterval: 2000,
     enabled: !!id,
   })
 
@@ -86,11 +85,7 @@ export default function RidesTrip() {
   }, [trip, upsertTrip, setLiveActivity])
 
   const cancel = useMutation({
-    mutationFn: async () => {
-      const res = await fetch(`/api/rides/${id}/cancel`, { method: 'POST' })
-      if (!res.ok) throw new Error('Error')
-      return (await res.json()) as Trip
-    },
+    mutationFn: () => cancelTrip(id),
     onSuccess: (t) => {
       upsertTrip(t)
       if (useAppStore.getState().liveActivity?.app === 'rides') {
@@ -98,6 +93,11 @@ export default function RidesTrip() {
       }
       navigate('/rides/history')
     },
+  })
+
+  const submitRating = useMutation({
+    mutationFn: (value: number) => rateTrip(id, value),
+    onSuccess: () => setRatingSaved(true),
   })
 
   const route = useMemo(() => trip?.routeCoords ?? [], [trip])
@@ -208,7 +208,7 @@ export default function RidesTrip() {
 
           {current.status === 'completed' && !ratingSaved && (
             <div className="space-y-3 border-t border-app-border pt-4">
-              <p className="text-sm text-app-muted">Califica tu viaje (registro local)</p>
+              <p className="text-sm text-app-muted">Califica tu viaje</p>
               <div className="flex gap-2" role="group" aria-label="Calificación">
                 {[1, 2, 3, 4, 5].map((s) => (
                   <button
@@ -222,12 +222,14 @@ export default function RidesTrip() {
                   </button>
                 ))}
               </div>
+              {submitRating.isError && (
+                <p className="text-sm text-app-danger">No se pudo enviar tu calificación.</p>
+              )}
               <Button
                 size="sm"
-                onClick={() => {
-                  setRatingSaved(true)
-                }}
-                disabled={rating === 0}
+                onClick={() => submitRating.mutate(rating)}
+                disabled={rating === 0 || submitRating.isPending}
+                loading={submitRating.isPending}
               >
                 Guardar calificación
               </Button>
@@ -236,7 +238,7 @@ export default function RidesTrip() {
 
           {current.status === 'completed' && ratingSaved && (
             <div className="border-t border-app-border pt-4 space-y-3">
-              <SuccessBurst open label="Calificación registrada localmente" />
+              <SuccessBurst open label="Calificación registrada" />
               <Button size="sm" variant="secondary" onClick={() => navigate('/rides/history')}>
                 Ver historial
               </Button>

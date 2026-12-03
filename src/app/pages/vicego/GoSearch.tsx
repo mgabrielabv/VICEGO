@@ -3,8 +3,8 @@ import { Search, SlidersHorizontal, Star } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { Button, Chip, EmptyState, ErrorState, Sheet, Skeleton } from '../../../shared/ui'
+import { fetchCommerces } from '../../../shared/api/delivery'
 import { formatMoney } from '../../../shared/lib/format'
-import type { Restaurant } from '../../../features/vicego/types'
 
 const cuisines = ['Pizza', 'Burgers', 'Sushi', 'Tacos', 'Arepas', 'Pollo frito', 'Postres', 'Saludable', 'Café', 'Parrilla', 'Empanadas', 'Helados']
 
@@ -46,27 +46,29 @@ export default function GoSearch() {
     )
   }, [cuisine, setSearchParams])
 
-  const params = useMemo(() => {
-    const p = new URLSearchParams()
-    if (debounced) p.set('q', debounced)
-    if (cuisine) p.set('cuisine', cuisine)
-    if (minRating) p.set('minRating', String(minRating))
-    if (freeDelivery) p.set('freeDelivery', '1')
-    if (maxEta < 99) p.set('maxEta', String(maxEta))
-    if (sort !== 'relevance') p.set('sort', sort)
-    return p.toString()
-  }, [debounced, cuisine, minRating, freeDelivery, maxEta, sort])
-
+  // El backend solo permite listar comercios activos: el filtrado es local.
   const { data, isLoading, error, refetch } = useQuery({
-    queryKey: ['restaurants', params],
-    queryFn: async () => {
-      const res = await fetch(`/api/restaurants?${params}`)
-      if (!res.ok) throw new Error('Error al cargar')
-      return (await res.json()) as { items: Restaurant[] }
-    },
+    queryKey: ['commerces'],
+    queryFn: () => fetchCommerces(100),
   })
 
-  const items = data?.items ?? []
+  const items = useMemo(() => {
+    const needle = debounced.trim().toLowerCase()
+    const filtered = (data ?? []).filter((restaurant) => {
+      if (needle && !`${restaurant.name} ${restaurant.cuisine.join(' ')}`.toLowerCase().includes(needle)) {
+        return false
+      }
+      if (cuisine && !restaurant.cuisine.includes(cuisine)) return false
+      if (restaurant.rating < minRating) return false
+      if (freeDelivery && restaurant.deliveryFee !== 0) return false
+      if (restaurant.etaMax > maxEta) return false
+      return true
+    })
+    if (sort === 'rating') filtered.sort((a, b) => b.rating - a.rating)
+    if (sort === 'time') filtered.sort((a, b) => a.etaMax - b.etaMax)
+    if (sort === 'delivery') filtered.sort((a, b) => a.deliveryFee - b.deliveryFee)
+    return filtered
+  }, [cuisine, data, debounced, freeDelivery, maxEta, minRating, sort])
 
   return (
     <div className="mx-auto max-w-5xl space-y-6 p-4 md:p-8">

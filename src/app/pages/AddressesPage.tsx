@@ -4,7 +4,7 @@ import { useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { Link } from 'react-router-dom'
 import { z } from 'zod'
-import { useRidesStore } from '../../features/viceRides/store'
+import { useAddressBook } from '../../shared/api/useAddressBook'
 import { CITY } from '../../shared/lib/constants'
 import {
   Badge,
@@ -27,9 +27,7 @@ const schema = z.object({
 type AddressForm = z.infer<typeof schema>
 
 export default function AddressesPage() {
-  const savedPlaces = useRidesStore((s) => s.savedPlaces)
-  const addSavedPlace = useRidesStore((s) => s.addSavedPlace)
-  const removeSavedPlace = useRidesStore((s) => s.removeSavedPlace)
+  const { addresses, isLoading, addAddress, removeAddress } = useAddressBook()
   const [open, setOpen] = useState(false)
   const [toasts, setToasts] = useState<ToastItem[]>([])
 
@@ -44,10 +42,10 @@ export default function AddressesPage() {
     window.setTimeout(() => setToasts((prev) => prev.filter((t) => t.id !== id)), 3000)
   }
 
-  const onSubmit = (values: AddressForm) => {
+  const onSubmit = async (values: AddressForm) => {
     const jitterLat = (Math.random() - 0.5) * 0.012
     const jitterLng = (Math.random() - 0.5) * 0.012
-    addSavedPlace({
+    await addAddress({
       id: `place-${Date.now()}`,
       label: values.label,
       line1: values.line1.trim(),
@@ -57,7 +55,7 @@ export default function AddressesPage() {
     })
     form.reset({ label: 'Casa', line1: '', notes: '' })
     setOpen(false)
-    pushToast('Dirección guardada en tu cuenta local.')
+    pushToast('Dirección guardada y sincronizada con tu cuenta.')
   }
 
   return (
@@ -68,14 +66,20 @@ export default function AddressesPage() {
             ← Perfil
           </Link>
           <h1 className="font-display text-2xl text-app-text md:text-3xl">Direcciones guardadas</h1>
-          <p className="text-sm text-app-muted">Disponibles en ViceGO y ViceRides (almacenamiento local).</p>
+          <p className="text-sm text-app-muted">Disponibles en ViceGO y ViceRides, sincronizadas con tu cuenta.</p>
         </div>
         <Button size="sm" onClick={() => setOpen(true)}>
           Nueva dirección
         </Button>
       </header>
 
-      {savedPlaces.length === 0 ? (
+      {isLoading && addresses.length === 0 ? (
+        <div className="space-y-3">
+          {Array.from({ length: 2 }).map((_, index) => (
+            <div key={index} className="h-24 animate-pulse rounded-card bg-app-elevated" />
+          ))}
+        </div>
+      ) : addresses.length === 0 ? (
         <EmptyState
           icon={<GoPinIcon size={24} />}
           title="No tienes direcciones guardadas"
@@ -84,7 +88,7 @@ export default function AddressesPage() {
         />
       ) : (
         <div className="space-y-3">
-          {savedPlaces.map((place, index) => (
+          {addresses.map((place, index) => (
             <Card key={place.id} className="flex items-start justify-between gap-4 p-5">
               <div className="flex items-start gap-3.5 min-w-0">
                 <span className="mt-0.5 grid h-10 w-10 shrink-0 place-items-center rounded-input bg-app-accent/12 text-app-accent">
@@ -103,7 +107,7 @@ export default function AddressesPage() {
                 type="button"
                 aria-label={`Eliminar ${place.label || place.line1}`}
                 onClick={() => {
-                  removeSavedPlace(place.id)
+                  removeAddress(place.id)
                   pushToast('Dirección eliminada.', 'info')
                 }}
                 className="rounded-input p-2 text-app-muted transition-colors hover:bg-app-danger/10 hover:text-app-danger"

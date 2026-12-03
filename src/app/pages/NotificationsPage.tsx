@@ -4,8 +4,10 @@ import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { EmptyState } from '../../shared/ui'
 import { formatMoney } from '../../shared/lib/format'
+import { fetchOrders } from '../../shared/api/delivery'
+import { fetchTrips } from '../../shared/api/trips'
 import { useRidesStore } from '../../features/viceRides/store'
-import type { Order, OrderStatus } from '../../features/vicego/types'
+import type { OrderStatus } from '../../features/vicego/types'
 import type { Trip, TripStatus } from '../../features/viceRides/types'
 
 type Notice = {
@@ -68,18 +70,6 @@ function ago(iso: string) {
   return `Hace ${days} d`
 }
 
-async function fetchOrders() {
-  const res = await fetch('/api/orders')
-  if (!res.ok) throw new Error('No pudimos cargar tus notificaciones')
-  return (await res.json()) as { items: Order[] }
-}
-
-async function fetchTrips() {
-  const res = await fetch('/api/rides/history')
-  if (!res.ok) throw new Error('No pudimos cargar tus notificaciones')
-  return (await res.json()) as { items: Trip[] }
-}
-
 function NoticeIcon({ icon }: { icon: Notice['icon'] }) {
   const Icon = icon === 'order' ? ReceiptText : icon === 'ride' ? Car : icon === 'check' ? CheckCircle2 : Sparkles
   return <Icon size={19} aria-hidden="true" />
@@ -89,11 +79,11 @@ export default function NotificationsPage() {
   const localHistory = useRidesStore((s) => s.history)
   const [readIds, setReadIds] = useState<string[]>(loadRead)
 
-  const ordersQuery = useQuery({ queryKey: ['orders'], queryFn: fetchOrders, refetchInterval: 6000 })
+  const ordersQuery = useQuery({ queryKey: ['orders'], queryFn: () => fetchOrders(), refetchInterval: 6000 })
   const tripsQuery = useQuery({ queryKey: ['rides-history'], queryFn: fetchTrips, refetchInterval: 6000 })
 
-  const orders = useMemo(() => ordersQuery.data?.items ?? [], [ordersQuery.data])
-  const serverTrips = useMemo(() => tripsQuery.data?.items ?? [], [tripsQuery.data])
+  const orders = useMemo(() => ordersQuery.data ?? [], [ordersQuery.data])
+  const serverTrips = useMemo(() => tripsQuery.data ?? [], [tripsQuery.data])
   const serverTripIds = useMemo(() => new Set(serverTrips.map((trip) => trip.id)), [serverTrips])
 
   const notices = useMemo<Notice[]>(() => {

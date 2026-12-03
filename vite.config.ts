@@ -29,11 +29,26 @@ export default defineConfig({
           { src: '/icons/favicon-32x32.png', sizes: '32x32', type: 'image/png' },
           { src: '/icons/android-chrome-192x192.png', sizes: '192x192', type: 'image/png' },
           { src: '/icons/android-chrome-512x512.png', sizes: '512x512', type: 'image/png' },
-          { src: '/icons/android-chrome-512x512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+          {
+            src: '/icons/android-chrome-512x512.png',
+            sizes: '512x512',
+            type: 'image/png',
+            purpose: 'maskable',
+          },
         ],
         shortcuts: [
-          { name: 'Pedir comida', short_name: 'ViceGO', url: '/go', icons: [{ src: '/icons/android-chrome-192x192.png', sizes: '192x192' }] },
-          { name: 'Pedir viaje', short_name: 'ViceRides', url: '/rides', icons: [{ src: '/icons/android-chrome-192x192.png', sizes: '192x192' }] },
+          {
+            name: 'Pedir comida',
+            short_name: 'ViceGO',
+            url: '/go',
+            icons: [{ src: '/icons/android-chrome-192x192.png', sizes: '192x192' }],
+          },
+          {
+            name: 'Pedir viaje',
+            short_name: 'ViceRides',
+            url: '/rides',
+            icons: [{ src: '/icons/android-chrome-192x192.png', sizes: '192x192' }],
+          },
         ],
       },
       workbox: {
@@ -56,17 +71,101 @@ export default defineConfig({
   ],
   server: {
     proxy: {
-      '/api': {
-        target: 'http://127.0.0.1:8080',
+      // Backend ViceRides: el traductor HTTP→gRPC del gateway escucha en el
+      // puerto interno del backend (127.0.0.1:3000). Nginx/Docker era el punto
+      // de entrada en producción; en dev el proxy de Vite reemplaza ese borde.
+      '^/api/auth/execute$': {
+        target: 'http://127.0.0.1:3000',
         changeOrigin: true,
+        rewrite: (path) => path.replace(/^\/api\/[^/]+\/execute$/, '/execute'),
+        configure: (proxy) => {
+          proxy.on('proxyReq', (proxyReq, req) => {
+            const service = /^\/api\/(auth|viajes|delivery)\/execute$/.exec(
+              (req.url ?? '').split('?')[0],
+            )?.[1]
+            if (service) proxyReq.setHeader('X-Gateway-Service', service)
+          })
+        },
+      },
+      '^/api/viajes/execute$': {
+        target: 'http://127.0.0.1:3000',
+        changeOrigin: true,
+        rewrite: (path) => path.replace(/^\/api\/[^/]+\/execute$/, '/execute'),
+        configure: (proxy) => {
+          proxy.on('proxyReq', (proxyReq, req) => {
+            const service = /^\/api\/(auth|viajes|delivery)\/execute$/.exec(
+              (req.url ?? '').split('?')[0],
+            )?.[1]
+            if (service) proxyReq.setHeader('X-Gateway-Service', service)
+          })
+        },
+      },
+      '^/api/delivery/execute$': {
+        target: 'http://127.0.0.1:3000',
+        changeOrigin: true,
+        rewrite: (path) => path.replace(/^\/api\/[^/]+\/execute$/, '/execute'),
+        configure: (proxy) => {
+          proxy.on('proxyReq', (proxyReq, req) => {
+            const service = /^\/api\/(auth|viajes|delivery)\/execute$/.exec(
+              (req.url ?? '').split('?')[0],
+            )?.[1]
+            if (service) proxyReq.setHeader('X-Gateway-Service', service)
+          })
+        },
+      },
+      // Backend: servicios de autenticación (el borde nginx hacía el prefijo /api/auth/).
+      '^/api/auth/(login|register|refresh|logout)$': {
+        target: 'http://127.0.0.1:3001',
+        changeOrigin: true,
+        rewrite: (path) => path.replace(/^\/api\/auth\//, '/'),
       },
     },
   },
   preview: {
     proxy: {
-      '/api': {
-        target: 'http://127.0.0.1:8080',
+      '^/api/auth/execute$': {
+        target: 'http://127.0.0.1:3000',
         changeOrigin: true,
+        rewrite: (path) => path.replace(/^\/api\/[^/]+\/execute$/, '/execute'),
+        configure: (proxy) => {
+          proxy.on('proxyReq', (proxyReq, req) => {
+            const service = /^\/api\/(auth|viajes|delivery)\/execute$/.exec(
+              (req.url ?? '').split('?')[0],
+            )?.[1]
+            if (service) proxyReq.setHeader('X-Gateway-Service', service)
+          })
+        },
+      },
+      '^/api/viajes/execute$': {
+        target: 'http://127.0.0.1:3000',
+        changeOrigin: true,
+        rewrite: (path) => path.replace(/^\/api\/[^/]+\/execute$/, '/execute'),
+        configure: (proxy) => {
+          proxy.on('proxyReq', (proxyReq, req) => {
+            const service = /^\/api\/(auth|viajes|delivery)\/execute$/.exec(
+              (req.url ?? '').split('?')[0],
+            )?.[1]
+            if (service) proxyReq.setHeader('X-Gateway-Service', service)
+          })
+        },
+      },
+      '^/api/delivery/execute$': {
+        target: 'http://127.0.0.1:3000',
+        changeOrigin: true,
+        rewrite: (path) => path.replace(/^\/api\/[^/]+\/execute$/, '/execute'),
+        configure: (proxy) => {
+          proxy.on('proxyReq', (proxyReq, req) => {
+            const service = /^\/api\/(auth|viajes|delivery)\/execute$/.exec(
+              (req.url ?? '').split('?')[0],
+            )?.[1]
+            if (service) proxyReq.setHeader('X-Gateway-Service', service)
+          })
+        },
+      },
+      '^/api/auth/(login|register|refresh|logout)$': {
+        target: 'http://127.0.0.1:3001',
+        changeOrigin: true,
+        rewrite: (path) => path.replace(/^\/api\/auth\//, '/'),
       },
     },
   },

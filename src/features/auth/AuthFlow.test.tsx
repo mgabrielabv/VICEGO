@@ -1,5 +1,7 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { useState } from 'react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import '../../shared/lib/i18n'
@@ -18,19 +20,59 @@ function DeepTarget() {
 }
 
 function App({ initialEntries = ['/auth'] }: { initialEntries?: string[] }) {
-  return (
-    <MemoryRouter initialEntries={initialEntries} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
-      <Routes>
-        <Route path="/auth" element={<LoginPage />} />
-        <Route path="/onboarding" element={<div>ONBOARDING</div>} />
-        <Route element={<ProtectedRoute />}>
-          <Route path="/go" element={<Protected />} />
-          <Route path="/go/cart" element={<DeepTarget />} />
-        </Route>
-        <Route path="/" element={<div>VICE_HOME</div>} />
-      </Routes>
-    </MemoryRouter>
+  const [client] = useState(
+    () => new QueryClient({ defaultOptions: { queries: { retry: false } } }),
   )
+  return (
+    <QueryClientProvider client={client}>
+      <MemoryRouter initialEntries={initialEntries} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+        <Routes>
+          <Route path="/auth" element={<LoginPage />} />
+          <Route path="/onboarding" element={<div>ONBOARDING</div>} />
+          <Route element={<ProtectedRoute />}>
+            <Route path="/go" element={<Protected />} />
+            <Route path="/go/cart" element={<DeepTarget />} />
+          </Route>
+          <Route path="/" element={<div>VICE_HOME</div>} />
+        </Routes>
+      </MemoryRouter>
+    </QueryClientProvider>
+  )
+}
+
+function citiesResponse() {
+  return new Response(
+    JSON.stringify({
+      ok: true,
+      data: [{ id: 464, name: 'Maracaibo', stateId: 452, stateName: 'Zulia' }],
+    }),
+    { status: 200, headers: { 'Content-Type': 'application/json' } },
+  )
+}
+
+function registerResponse() {
+  return new Response(
+    JSON.stringify({
+      ok: true,
+      data: {
+        userId: 'u1',
+        email: 'test@vice.app',
+        username: 'vice_user',
+        profiles: [{ id: 1, name: 'Pasajero' }],
+      },
+    }),
+    { status: 201, headers: { 'Content-Type': 'application/json' } },
+  )
+}
+
+/** El registro consume ciudades + alta de cuenta; el login consume la sesión. */
+function mockAuthFetch() {
+  return vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
+    const url = String(input)
+    if (url.includes('/api/auth/cities')) return citiesResponse()
+    if (url.includes('/api/auth/register')) return registerResponse()
+    return sessionResponse()
+  })
 }
 
 function sessionResponse() {
@@ -85,7 +127,7 @@ describe('auth flow', () => {
 
   it('login guarda la sesión del backend y permite la ruta protegida', async () => {
     const user = userEvent.setup()
-    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(sessionResponse())
+    const fetchSpy = mockAuthFetch()
 
     render(<App />)
     await signIn(user)
@@ -96,7 +138,9 @@ describe('auth flow', () => {
     expect(localStorage.getItem('vice-session')).toContain('"isAuthenticated":true')
     expect(localStorage.getItem('vice-session')).toContain('access-token')
 
-    const [url, init] = fetchSpy.mock.calls[0]!
+    const loginCall = fetchSpy.mock.calls.find(([input]) => String(input).includes('/api/auth/login'))
+    expect(loginCall).toBeDefined()
+    const [url, init] = loginCall!
     expect(String(url)).toContain('/api/auth/login')
     expect(init?.method).toBe('POST')
     expect(JSON.parse(String(init?.body))).toEqual({
@@ -109,11 +153,51 @@ describe('auth flow', () => {
 
   it('respeta state.from tras iniciar sesión desde una ruta protegida', async () => {
     const user = userEvent.setup()
-    vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(sessionResponse())
+    mockAuthFetch()
 
     render(<App initialEntries={['/go/cart']} />)
     await signIn(user)
 
     await screen.findByText('DEEP_TARGET_CART')
+  })
+
+  it('registra la cuenta en tres pasos y entra a VICE', async () => {
+    const user = userEvent.setup()
+    const fetchSpy = mockAuthFetch()
+
+    render(<App />)
+
+    await user.click(screen.getByRole('tab', { name: /crear cuenta/i }))
+    await screen.findByText('Crea tu cuenta.')
+
+    await user.type(screen.getByLabelText('Nombre'), 'Valeria')
+    await user.type(screen.getByLabelText('Apellido'), 'Mendoza')
+    await user.type(screen.getByLabelText('Cédula'), 'V-12345678')
+    await user.type(screen.getByLabelText('Teléfono'), '+584121234567')
+    await user.type(screen.getByLabelText('Correo electrónico'), 'valeria@vice.app')
+    await user.type(screen.getByLabelText('Usuario'), 'valeria')
+    await user.click(screen.getByRole('button', { name: /continuar/i }))
+
+    await screen.findByText('Protege tu cuenta.')
+    await user.type(screen.getByLabelText('Nueva contraseña'), 'Password123')
+    await user.type(screen.getByLabelText('Confirmar contraseña'), 'Password123')
+    await user.click(screen.getByRole('button', { name: /continuar/i }))
+
+    await screen.findByText('Personaliza tu perfil.')
+    const citySelect = screen.getByLabelText('Zona principal') as HTMLSelectElement
+    await waitFor(() => expect(citySelect.value).toBe('464'))
+    await user.click(screen.getByRole('button', { name: /ViceRides/i }))
+    await user.click(screen.getByRole('button', { name: /finalizar registro/i }))
+
+    await screen.findByText('Bienvenido a VICE, Valeria.')
+    expect(
+      fetchSpy.mock.calls.some(([input]) => String(input).includes('/api/auth/register')),
+    ).toBe(true)
+    expect(useSessionStore.getState().isAuthenticated).toBe(false)
+
+    await user.click(screen.getByRole('button', { name: /entrar a vice/i }))
+    await screen.findByText('VICE_HOME')
+    expect(useSessionStore.getState().isAuthenticated).toBe(true)
+    expect(useAppStore.getState().lastProduct).toBe('rides')
   })
 })

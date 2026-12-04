@@ -4,13 +4,14 @@ import { cn } from '../lib/cn'
 type Props = InputHTMLAttributes<HTMLInputElement> & {
   label?: string
   hint?: string
+  hintTone?: 'muted' | 'success' | 'danger'
   error?: string
   leading?: ReactNode
   trailing?: ReactNode
 }
 
 export const Input = forwardRef<HTMLInputElement, Props>(function Input(
-  { label, hint, error, leading, trailing, className, id, ...props },
+  { label, hint, hintTone = 'muted', error, leading, trailing, className, id, ...props },
   ref,
 ) {
   const inputId = id ?? (label ? label.toLowerCase().replace(/\s+/g, '-') : undefined)
@@ -45,9 +46,7 @@ export const Input = forwardRef<HTMLInputElement, Props>(function Input(
           {...props}
         />
         {trailing && (
-          <span className="absolute right-3.5 top-1/2 -translate-y-1/2 text-app-muted" aria-hidden="true">
-            {trailing}
-          </span>
+          <span className="absolute right-2.5 top-1/2 -translate-y-1/2 text-app-muted">{trailing}</span>
         )}
       </div>
       {error ? (
@@ -55,7 +54,18 @@ export const Input = forwardRef<HTMLInputElement, Props>(function Input(
           {error}
         </p>
       ) : hint ? (
-        <p className="text-xs text-app-muted">{hint}</p>
+        <p
+          className={cn(
+            'text-xs',
+            hintTone === 'success'
+              ? 'text-app-success'
+              : hintTone === 'danger'
+                ? 'text-app-danger'
+                : 'text-app-muted',
+          )}
+        >
+          {hint}
+        </p>
       ) : null}
     </div>
   )

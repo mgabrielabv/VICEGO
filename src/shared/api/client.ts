@@ -206,21 +206,15 @@ export async function logoutRequest(): Promise<void> {
   }
 }
 
-export async function activateMyProfile(profileId: number): Promise<Profile[]> {
-  const data = await execute<{ profiles: Profile[] }>('auth', 'ACTIVATE_MY_PROFILE', {
-    profileId,
-  })
+type ProfileRef = { profileId: number } | { profileName: string }
+
+export async function activateMyProfile(profile: ProfileRef): Promise<Profile[]> {
+  const data = await execute<{ profiles: Profile[] }>('auth', 'ACTIVATE_MY_PROFILE', profile)
   const profiles = Array.isArray(data.profiles) ? data.profiles : []
   useSessionStore.getState().setProfiles(profiles)
   // La activación invalida los tokens: intentamos renovar de inmediato.
   await refreshSession()
   return profiles
-}
-
-/** Id del perfil `ClienteDelivery` en el seed estándar (orden de inserción). */
-export function deliveryProfileId(): number {
-  const configured = Number(import.meta.env.VITE_DELIVERY_PROFILE_ID ?? 2)
-  return Number.isFinite(configured) && configured > 0 ? configured : 2
 }
 
 export function hasDeliveryProfile(profiles: Profile[] | undefined): boolean {
@@ -234,7 +228,7 @@ export async function withDeliveryAccess<T>(operation: () => Promise<T>): Promis
   } catch (error) {
     if (!(error instanceof ApiError) || error.status !== 403) throw error
     try {
-      await activateMyProfile(deliveryProfileId())
+      await activateMyProfile({ profileName: 'ClienteDelivery' })
     } catch {
       throw error
     }

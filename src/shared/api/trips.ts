@@ -23,10 +23,14 @@ export type ZonaItem = {
   cityName?: string
   stateId?: number
   stateName?: string
+  lat?: number | null
+  lng?: number | null
   isActive: boolean
   createdAt?: string
   updatedAt?: string
 }
+
+export type TripLocation = { lat?: number | null; lng?: number | null; address?: string | null }
 
 export type TripItem = {
   id: string
@@ -34,8 +38,10 @@ export type TripItem = {
   driverId?: string | null
   originZoneId: number
   originZone: string
+  origin?: TripLocation | null
   destinationZoneId: number
   destinationZone: string
+  destination?: TripLocation | null
   category: BackendCategory
   currency?: string
   distanceKm: number
@@ -90,8 +96,9 @@ export function defaultCityId(): number {
   return Number.isFinite(configured) && configured > 0 ? Math.trunc(configured) : 1
 }
 
-/** Coordenadas deterministas de una zona (el backend no expone geografía). */
-export function zoneCoords(zoneId: number, name: string): [number, number] {
+/** Coordenadas de zona: usa lat/lng reales si existen, fallback determinista. */
+export function zoneCoords(zoneId: number, name: string, lat?: number | null, lng?: number | null): [number, number] {
+  if (typeof lat === 'number' && typeof lng === 'number') return [lat, lng]
   const hash = hashString(`zone:${zoneId}:${name}`)
   const angle = ((hash % 360) * Math.PI) / 180
   const radius = 0.025 + ((hash >>> 8) % 55) / 1000
@@ -102,7 +109,7 @@ export function zoneCoords(zoneId: number, name: string): [number, number] {
 }
 
 export function zoneToPlace(zone: ZonaItem): PlaceSuggestion {
-  const [lat, lng] = zoneCoords(zone.id, zone.name)
+  const [lat, lng] = zoneCoords(zone.id, zone.name, zone.lat, zone.lng)
   const city = zone.cityName ?? CITY.name
   return {
     id: `zone-${zone.id}`,
@@ -241,20 +248,24 @@ export function tripItemToTrip(
   item: TripItem,
   zones: Map<number, PlaceSuggestion> = new Map(),
 ): Trip {
-  const origin =
-    zones.get(item.originZoneId) ?? zoneToPlace({
-      id: item.originZoneId,
-      name: item.originZone,
-      cityId: defaultCityId(),
-      isActive: true,
-    })
-  const destination =
-    zones.get(item.destinationZoneId) ?? zoneToPlace({
-      id: item.destinationZoneId,
-      name: item.destinationZone,
-      cityId: defaultCityId(),
-      isActive: true,
-    })
+  const originZone = zones.get(item.originZoneId)
+  const destZone = zones.get(item.destinationZoneId)
+  const originBase = originZone ?? zoneToPlace({ id: item.originZoneId, name: item.originZone, cityId: defaultCityId(), isActive: true })
+  const destinationBase = destZone ?? zoneToPlace({ id: item.destinationZoneId, name: item.destinationZone, cityId: defaultCityId(), isActive: true })
+  const origin = {
+    ...originBase,
+    lat: item.origin?.lat ?? originBase.lat,
+    lng: item.origin?.lng ?? originBase.lng,
+    line1: item.origin?.address ?? originBase.line1,
+    name: item.origin?.address ?? originBase.name,
+  }
+  const destination = {
+    ...destinationBase,
+    lat: item.destination?.lat ?? destinationBase.lat,
+    lng: item.destination?.lng ?? destinationBase.lng,
+    line1: item.destination?.address ?? destinationBase.line1,
+    name: item.destination?.address ?? destinationBase.name,
+  }
 
   const status =
     item.status === 'REQUESTED' && item.driverId ? 'driver_assigned' : STATUS_FOR_TRIP[item.status]
@@ -265,12 +276,18 @@ export function tripItemToTrip(
   return {
     id: stringId(item.id, `trip-${item.requestedAt ?? Date.now()}`),
     origin: {
-      ...addressFromZone(item.originZoneId, item.originZone),
-      line1: origin.name === origin.line1 ? item.originZone : origin.line1,
+      id: origin.id ?? `zone-${item.originZoneId}`,
+      label: item.originZone,
+      line1: origin.line1 ?? item.originZone,
+      lat: origin.lat,
+      lng: origin.lng,
     },
     destination: {
-      ...addressFromZone(item.destinationZoneId, item.destinationZone),
-      line1: destination.name === destination.line1 ? item.destinationZone : destination.line1,
+      id: destination.id ?? `zone-${item.destinationZoneId}`,
+      label: item.destinationZone,
+      line1: destination.line1 ?? item.destinationZone,
+      lat: destination.lat,
+      lng: destination.lng,
     },
     type: TYPE_FOR_CATEGORY[item.category] ?? 'basic',
     price,
@@ -293,6 +310,49 @@ async function zoneMap(): Promise<Map<number, PlaceSuggestion>> {
   }
 }
 
+export type GeoSuggestion = PlaceSuggestion & { source: 'zone' | 'geo' }
+
+export async function searchPlaces(query: string, near?: [number, number]): Promise<PlaceSuggestion[]> {
+  const q = query.trim()
+  if (q.length < 3) return []
+  const params = new URLSearchParams({ q, limit: '6' })
+  if (near) { params.set('lat', String(near[0])); params.set('lon', String(near[1])) }
+  // Bias to Maracaibo/Zulia
+  params.set('bbox', '-72.5,9.5,-70.5,11.5')
+  const res = await fetch(`https://photon.komoot.io/api/?${params.toString()}`)
+  if (!res.ok) return []
+  const data = await res.json() as { features?: Array<{ properties?: Record<string, unknown>; geometry?: { coordinates?: [number, number] } }> }
+  return (data.features ?? []).flatMap((f, idx) => {
+    const coords = f.geometry?.coordinates
+    if (!coords) return []
+    const p = f.properties ?? {}
+    const name = String(p.name ?? p.street ?? p.city ?? 'Ubicación')
+    const parts = [p.name, p.street, p.housenumber, p.district, p.city, p.state].filter(Boolean).map(String)
+    const line1 = parts.join(', ') || name
+    return [{
+      id: `geo-${idx}-${coords[0]}-${coords[1]}`,
+      name,
+      line1,
+      lat: coords[1],
+      lng: coords[0],
+    }]
+  })
+}
+
+export async function reverseGeocode(lat: number, lng: number): Promise<PlaceSuggestion | null> {
+  const params = new URLSearchParams({ lat: String(lat), lon: String(lng), limit: '1' })
+  const res = await fetch(`https://photon.komoot.io/reverse?${params.toString()}`)
+  if (!res.ok) return null
+  const data = await res.json() as { features?: Array<{ properties?: Record<string, unknown>; geometry?: { coordinates?: [number, number] } }> }
+  const f = data.features?.[0]
+  const coords = f?.geometry?.coordinates
+  if (!f || !coords) return null
+  const p = f.properties ?? {}
+  const name = String(p.name ?? p.street ?? p.city ?? 'Mi ubicación')
+  const parts = [p.name, p.street, p.housenumber, p.district, p.city, p.state].filter(Boolean).map(String)
+  return { id: `geo-me-${lat}-${lng}`, name, line1: parts.join(', ') || name, lat: coords[1], lng: coords[0] }
+}
+
 /** Crea la solicitud real; `totalAmount` y estado provienen del servidor. */
 export async function requestTrip(
   origin: PlaceSuggestion,
@@ -300,21 +360,19 @@ export async function requestTrip(
   type: RideType,
   distanceKm: number,
 ): Promise<Trip> {
-  const origenZonaId = origin.zoneId
-  const destinoZonaId = destination.zoneId
-  if (!origenZonaId || !destinoZonaId) {
-    throw new Error('Selecciona un origen y un destino válidos')
-  }
-
   const data = await execute<TripItem>('viajes', 'REQUEST_TRIP', {
-    origenZonaId,
-    destinoZonaId,
+    ...(origin.zoneId ? { origenZonaId: origin.zoneId } : {}),
+    ...(destination.zoneId ? { destinoZonaId: destination.zoneId } : {}),
+    origin: { lat: origin.lat, lng: origin.lng, address: origin.line1, label: origin.name, placeId: origin.id },
+    destination: { lat: destination.lat, lng: destination.lng, address: destination.line1, label: destination.name, placeId: destination.id },
     categoria: CATEGORY_FOR_TYPE[type],
     moneda: 'USD',
     distanciaKm: Math.max(0.5, round2(distanceKm)),
   })
-
-  return tripItemToTrip(data, new Map([[origenZonaId, origin], [destinoZonaId, destination]]))
+  const zones = new Map<number, PlaceSuggestion>()
+  if (origin.zoneId) zones.set(origin.zoneId, origin)
+  if (destination.zoneId) zones.set(destination.zoneId, destination)
+  return tripItemToTrip(data, zones)
 }
 
 export async function fetchTrip(tripId: string): Promise<Trip> {

@@ -16,6 +16,8 @@ import {
   placeForAddress,
   quoteTrips,
   requestTrip,
+  reverseGeocode,
+  searchPlaces,
   zoneToPlace,
 } from '../../../shared/api/trips'
 import type { PlaceSuggestion, RideQuote, RideType } from '../../../features/viceRides/types'
@@ -73,18 +75,41 @@ function PlaceInput({
 }) {
   const [q, setQ] = useState(value)
   const [focused, setFocused] = useState(false)
+  const [remote, setRemote] = useState<PlaceSuggestion[]>([])
+  const [loading, setLoading] = useState(false)
+
+  useEffect(() => { setQ(value) }, [value])
 
   useEffect(() => {
-    setQ(value)
-  }, [value])
+    const needle = q.trim()
+    if (needle.length < 3) { setRemote([]); return }
+    let alive = true
+    const timer = setTimeout(async () => {
+      setLoading(true)
+      try {
+        const results = await searchPlaces(needle)
+        if (alive) setRemote(results)
+      } finally {
+        if (alive) setLoading(false)
+      }
+    }, 300)
+    return () => { alive = false; clearTimeout(timer) }
+  }, [q])
 
   const suggestions = useMemo(() => {
     const needle = q.trim().toLowerCase()
-    if (!needle) return zones.slice(0, 5)
-    return zones
-      .filter((place) => `${place.name} ${place.line1}`.toLowerCase().includes(needle))
-      .slice(0, 5)
-  }, [q, zones])
+    const zoneMatches = needle
+      ? zones.filter((place) => `${place.name} ${place.line1}`.toLowerCase().includes(needle)).slice(0, 4)
+      : zones.slice(0, 4)
+    const seen = new Set(zoneMatches.map((p) => `${p.lat.toFixed(4)},${p.lng.toFixed(4)}`))
+    const geo = remote.filter((p) => {
+      const k = `${p.lat.toFixed(4)},${p.lng.toFixed(4)}`
+      if (seen.has(k)) return false
+      seen.add(k)
+      return true
+    }).slice(0, 5)
+    return [...zoneMatches, ...geo].slice(0, 7)
+  }, [q, zones, remote])
 
   return (
     <div className="relative">
@@ -99,9 +124,12 @@ function PlaceInput({
         autoComplete="off"
         className="h-11 bg-app-elevated/80 text-sm"
       />
-      {focused && suggestions.length > 0 && (
+      {focused && (suggestions.length > 0 || loading) && (
         <div className="absolute left-0 right-0 top-full z-30 mt-1.5 overflow-hidden rounded-[18px] bg-app-surface shadow-elevated">
-          {suggestions.slice(0, 5).map((p) => (
+          {loading && suggestions.length === 0 && (
+            <div className="px-3.5 py-2.5 text-xs text-app-muted">Buscando lugares…</div>
+          )}
+          {suggestions.map((p) => (
             <button
               key={p.id}
               type="button"
@@ -209,26 +237,25 @@ export default function RidesHome() {
     }
   }
 
+  const [locating, setLocating] = useState(false)
   const useCurrentLocation = () => {
-    navigator.geolocation?.getCurrentPosition((position) => {
-      const address = {
-        id: 'me',
-        label: 'Mi ubicación',
-        line1: 'Ubicación GPS',
-        lat: position.coords.latitude,
-        lng: position.coords.longitude,
-      }
-      // `REQUEST_TRIP` exige zonas: la ubicación GPS se aproxima a la más cercana.
-      setOrigin(
-        placeForAddress(address, zones) ?? {
-          id: 'me',
+    if (!navigator.geolocation) return
+    setLocating(true)
+    navigator.geolocation.getCurrentPosition(async (position) => {
+      try {
+        const lat = position.coords.latitude
+        const lng = position.coords.longitude
+        const resolved = await reverseGeocode(lat, lng)
+        setOrigin(resolved ?? {
+          id: `geo-me-${lat}-${lng}`,
           name: 'Mi ubicación actual',
           line1: 'Ubicación GPS',
-          lat: position.coords.latitude,
-          lng: position.coords.longitude,
-        },
-      )
-    })
+          lat, lng,
+        })
+      } finally {
+        setLocating(false)
+      }
+    }, () => setLocating(false), { enableHighAccuracy: true, timeout: 10000 })
   }
 
   const route = useMemo(
@@ -281,9 +308,10 @@ export default function RidesHome() {
             type="button"
             onClick={useCurrentLocation}
             aria-label="Usar mi ubicación"
-            className="pointer-events-auto grid h-10 w-10 place-items-center rounded-full bg-app-surface/95 text-app-accent shadow-card backdrop-blur-md transition-transform hover:scale-105"
+            disabled={locating}
+            className="pointer-events-auto grid h-10 w-10 place-items-center rounded-full bg-app-surface/95 text-app-accent shadow-card backdrop-blur-md transition-transform hover:scale-105 disabled:opacity-60"
           >
-            <LocateFixed size={18} aria-hidden="true" />
+            <LocateFixed size={18} aria-hidden="true" className={locating ? 'animate-pulse' : ''} />
           </button>
         </div>
       </div>

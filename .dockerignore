@@ -1,0 +1,28 @@
+# Secretos y configuración local
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.crt
+
+# Dependencias y artefactos generados
+node_modules
+.pnpm-store
+dist
+.vite
+coverage
+.nyc_output
+*.tsbuildinfo
+
+# Repositorio y herramientas locales
+.git
+.github
+.vscode
+.idea
+.DS_Store
+*.log
+
+# Pruebas que no forman parte del bundle
+src/**/*.test.*
+src/**/*.spec.*

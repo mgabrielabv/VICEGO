@@ -233,17 +233,6 @@ function driverFor(driverId: string, position: [number, number]): Driver {
   }
 }
 
-function addressFromZone(zoneId: number, zoneName: string): Address {
-  const [lat, lng] = zoneCoords(zoneId, zoneName)
-  return {
-    id: `zone-${zoneId}`,
-    label: zoneName,
-    line1: zoneName,
-    lat,
-    lng,
-  }
-}
-
 export function tripItemToTrip(
   item: TripItem,
   zones: Map<number, PlaceSuggestion> = new Map(),

@@ -11,6 +11,7 @@ import {
   CreditCard,
   Mail,
   Phone,
+  ShieldCheck,
   User,
 } from 'lucide-react'
 import { useEffect, useState } from 'react'

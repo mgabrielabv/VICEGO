@@ -52,7 +52,7 @@ export default function ProfilePage() {
             <h2 className="truncate font-semibold text-lg text-app-text">
               {user?.username ?? user?.name ?? 'Vice User'}
             </h2>
-            <Badge tone="accent">Cuenta única</Badge>
+            <Badge tone="accent">Cuenta Vice</Badge>
           </div>
           <p className="truncate text-sm text-app-muted">
             {user?.email ?? user?.phone ?? user?.username ?? 'Cuenta VICE'}

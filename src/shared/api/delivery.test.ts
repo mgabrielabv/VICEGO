@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { MENUS, RESTAURANTS } from '../../features/vicego/data'
 import { execute } from './client'
-import { bootstrapCatalog } from './delivery'
+import { bootstrapCatalog, cancelOrder } from './delivery'
 
 vi.mock('./client', () => ({
   execute: vi.fn(async () => ({})),
@@ -37,5 +37,17 @@ describe('bootstrapCatalog', () => {
 
       expect(call?.[2]?.menu_embebido).toEqual(expectedMenu)
     }
+  })
+})
+
+describe('cancelOrder', () => {
+  it('cancels the signed-in customer order through its own-order action', async () => {
+    vi.mocked(execute).mockClear()
+
+    await cancelOrder('VICE-ORDER-1')
+
+    expect(execute).toHaveBeenCalledWith('delivery', 'CANCELAR_MI_PEDIDO', {
+      codigo_pedido: 'VICE-ORDER-1',
+    })
   })
 })

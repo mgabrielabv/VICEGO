@@ -1,15 +1,15 @@
-import { useQuery } from '@tanstack/react-query'
+import { useMutation, useQuery } from '@tanstack/react-query'
 import L from 'leaflet'
 import { useEffect, useMemo, useState } from 'react'
 import { MapContainer, Marker, Polyline, TileLayer, useMap } from 'react-leaflet'
 import { useParams } from 'react-router-dom'
-import { Badge, Button, Card, Chip, DualPrice, ErrorState, Skeleton } from '../../../shared/ui'
+import { Badge, Button, Card, Chip, DualPrice, ErrorState, Sheet, Skeleton } from '../../../shared/ui'
 import { ToastViewport, type ToastItem } from '../../../shared/ui/Toast'
 import { GoCourierIcon, GoMotorbikeIcon, GoTrackingIcon } from '../../../shared/ui/icons'
-import { fetchOrder, rateOrder } from '../../../shared/api/delivery'
+import { cancelOrder, fetchOrder, rateOrder } from '../../../shared/api/delivery'
 import { useAppStore } from '../../../shared/stores/appStore'
 import type { OrderStatus } from '../../../features/vicego/types'
-import { Check, Star } from 'lucide-react'
+import { Check, CircleX, Star } from 'lucide-react'
 
 const statusLabels: Record<OrderStatus, string> = {
   placed: 'Pedido realizado',
@@ -58,6 +58,7 @@ export default function GoOrder() {
   const [ratingSubmitting, setRatingSubmitting] = useState(false)
   const [tipChoice, setTipChoice] = useState<number | null>(null)
   const [toasts, setToasts] = useState<ToastItem[]>([])
+  const [confirmCancel, setConfirmCancel] = useState(false)
 
   useEffect(() => {
     if (!order) return
@@ -79,6 +80,16 @@ export default function GoOrder() {
     setToasts((prev) => [...prev, { id: toastId, message, tone }])
     window.setTimeout(() => setToasts((prev) => prev.filter((t) => t.id !== toastId)), 3200)
   }
+
+  const cancel = useMutation({
+    mutationFn: () => cancelOrder(id),
+    onSuccess: async () => {
+      setConfirmCancel(false)
+      pushToast('Pedido cancelado.', 'success')
+      await refetch()
+    },
+    onError: () => pushToast('No pudimos cancelar el pedido. Intenta de nuevo.', 'error'),
+  })
 
   const route = useMemo(() => order?.route ?? [], [order])
   const courierPos = useMemo(() => {
@@ -246,6 +257,16 @@ export default function GoOrder() {
             <span className="mx-2 text-app-border-strong">·</span>
             {order.address}
           </div>
+          {(order.status === 'placed' || order.status === 'on_the_way') && (
+            <Button
+              variant="secondary"
+              className="w-full border border-app-danger/35 bg-app-danger/10 text-app-danger hover:border-app-danger/55 hover:bg-app-danger/15"
+              onClick={() => setConfirmCancel(true)}
+            >
+              <CircleX size={18} aria-hidden="true" />
+              Cancelar pedido
+            </Button>
+          )}
         </Card>
 
         <Card className="overflow-hidden p-2 md:p-3">
@@ -307,6 +328,38 @@ export default function GoOrder() {
           </Button>
         </Card>
       )}
+
+      <Sheet
+        open={confirmCancel}
+        onClose={() => {
+          if (!cancel.isPending) setConfirmCancel(false)
+        }}
+        title="Cancelar pedido"
+      >
+        <div className="space-y-4">
+          <p className="text-sm text-app-text">
+            ¿Seguro que quieres cancelar este pedido? Solo se puede cancelar mientras siga en curso.
+          </p>
+          <div className="flex flex-wrap gap-2">
+            <Button
+              className="flex-1 bg-app-danger text-white shadow-sm hover:brightness-110"
+              loading={cancel.isPending}
+              onClick={() => cancel.mutate()}
+            >
+              <CircleX size={16} aria-hidden="true" />
+              Sí, cancelar pedido
+            </Button>
+            <Button
+              className="flex-1"
+              variant="ghost"
+              disabled={cancel.isPending}
+              onClick={() => setConfirmCancel(false)}
+            >
+              Mantener pedido
+            </Button>
+          </div>
+        </div>
+      </Sheet>
 
       <ToastViewport toasts={toasts} onDismiss={(id) => setToasts((prev) => prev.filter((t) => t.id !== id))} />
     </div>

@@ -21,15 +21,13 @@ import {
 } from './normalize'
 
 /** Métodos de pago aceptados por el contrato `pago.metodo_pago`. */
-export type PaymentMethod = 'PAGO_MOVIL' | 'ZELLE' | 'EFECTIVO' | 'TARJETA' | 'BINANCE_PAY'
-
-export const PAYMENT_OPTIONS: { value: PaymentMethod; label: string; detail: string }[] = [
-  { value: 'TARJETA', label: 'Tarjeta', detail: 'Débito o crédito internacional' },
-  { value: 'EFECTIVO', label: 'Efectivo', detail: 'Pago al recibir el pedido' },
-  { value: 'PAGO_MOVIL', label: 'Pago Móvil', detail: 'Transferencia bancaria venezolana' },
-  { value: 'ZELLE', label: 'Zelle', detail: 'Transferencia en USD' },
-  { value: 'BINANCE_PAY', label: 'Binance Pay', detail: 'Pago con USDT' },
-]
+export type PaymentMethod =
+  | 'PAGO_MOVIL'
+  | 'ZELLE'
+  | 'EFECTIVO'
+  | 'TARJETA'
+  | 'BINANCE_PAY'
+  | 'BILLETERA_VICE'
 
 const PAYMENT_LABELS: Record<PaymentMethod, string> = {
   TARJETA: 'Tarjeta',
@@ -37,6 +35,7 @@ const PAYMENT_LABELS: Record<PaymentMethod, string> = {
   PAGO_MOVIL: 'Pago Móvil',
   ZELLE: 'Zelle',
   BINANCE_PAY: 'Binance Pay',
+  BILLETERA_VICE: 'Billetera VICE',
 }
 
 export function paymentLabel(payment: string): string {
@@ -396,6 +395,12 @@ export async function fetchOrder(codigoPedido: string): Promise<Order> {
     execute<PedidoDoc>('delivery', 'OBTENER_PEDIDO', { codigo_pedido: codigoPedido }),
   )
   return pedidoToOrder(data)
+}
+
+export async function cancelOrder(codigoPedido: string): Promise<void> {
+  await withDeliveryAccess(() =>
+    execute('delivery', 'CANCELAR_MI_PEDIDO', { codigo_pedido: codigoPedido }),
+  )
 }
 
 export async function rateOrder(codigoPedido: string, rating: number): Promise<void> {

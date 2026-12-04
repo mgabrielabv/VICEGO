@@ -11,7 +11,6 @@ import {
   CreditCard,
   Mail,
   Phone,
-  ShieldCheck,
   User,
 } from 'lucide-react'
 import { useEffect, useState } from 'react'
@@ -254,10 +253,6 @@ export default function LoginPage() {
           <div className="flex items-center gap-2">
             <span className="hidden text-[11px] font-semibold uppercase tracking-[0.18em] text-app-muted sm:inline">
               {t('auth.ecosystem')}
-            </span>
-            <span className="inline-flex items-center gap-1.5 rounded-chip border border-app-border bg-app-surface px-3 py-1.5 text-xs font-medium text-app-muted">
-              <ShieldCheck size={14} className="text-app-accent-2" aria-hidden="true" />
-              {t('auth.secure')}
             </span>
           </div>
         </header>

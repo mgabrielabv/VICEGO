@@ -6,7 +6,7 @@ import { z } from 'zod'
 import {
   Button,
   Card,
-  Chip,
+  Badge,
   DualPrice,
   EmptyState,
   ErrorState,
@@ -20,10 +20,9 @@ import { CITY } from '../../../shared/lib/constants'
 import { useAppStore } from '../../../shared/stores/appStore'
 import {
   createOrder,
-  PAYMENT_OPTIONS,
-  type PaymentMethod,
 } from '../../../shared/api/delivery'
 import { useAddressBook } from '../../../shared/api/useAddressBook'
+import { loadSavedPaymentMethods } from '../../../shared/lib/paymentMethods'
 import { validateCoupon } from '../../../features/vicego/coupons'
 import { calcCartTotals, useCartStore } from '../../../features/vicego/cartStore'
 
@@ -39,9 +38,10 @@ export default function GoCheckout() {
   const { lines, tipPercent, tipCustom, couponCode, clear } = useCartStore()
   const { addresses: storedAddresses, addAddress } = useAddressBook()
   const setLiveActivity = useAppStore((s) => s.setLiveActivity)
+  const [paymentMethods] = useState(loadSavedPaymentMethods)
 
   const [selectedId, setSelectedId] = useState<string>(() => storedAddresses[0]?.id ?? 'default')
-  const [payment, setPayment] = useState<PaymentMethod>('TARJETA')
+  const [selectedPaymentId, setSelectedPaymentId] = useState<string | null>(null)
   const [instructions, setInstructions] = useState('')
   const [adding, setAdding] = useState(false)
   const [submitting, setSubmitting] = useState(false)
@@ -61,6 +61,10 @@ export default function GoCheckout() {
     [storedAddresses],
   )
   const activeAddress = addresses.find((a) => a.id === selectedId) ?? addresses[0]
+  const selectedPayment =
+    paymentMethods.find((method) => method.id === selectedPaymentId) ??
+    paymentMethods.find((method) => method.isDefault) ??
+    paymentMethods[0]
 
   const baseFee = 2.5
   const coupon = useMemo(
@@ -97,6 +101,7 @@ export default function GoCheckout() {
   }
 
   const confirm = async () => {
+    if (!selectedPayment) return
     setSubmitError(null)
     setSubmitting(true)
     try {
@@ -110,7 +115,7 @@ export default function GoCheckout() {
         tip: totals.tip,
         total: totals.total,
         address: activeAddress?.line1 ?? 'Dirección guardada',
-        payment,
+        payment: selectedPayment.paymentMethod,
         instructions,
       })
       setSuccess(true)
@@ -227,21 +232,49 @@ export default function GoCheckout() {
       </Card>
 
       <Card className="space-y-3 p-5">
-        <div className="flex items-center gap-2 text-sm font-semibold text-app-text">
+        <fieldset className="space-y-3">
+          <legend className="flex items-center gap-2 text-sm font-semibold text-app-text">
           <GoPaymentIcon size={17} className="text-app-accent" />
-          <span>Método de pago</span>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          {PAYMENT_OPTIONS.map((option) => (
-            <Chip
-              key={option.value}
-              selected={payment === option.value}
-              onClick={() => setPayment(option.value)}
-            >
-              {option.label}
-            </Chip>
-          ))}
-        </div>
+            <span>Método de pago guardado</span>
+          </legend>
+          {paymentMethods.length > 0 ? (
+            <div className="space-y-2">
+              {paymentMethods.map((method) => (
+                <label
+                  key={method.id}
+                  className={`flex cursor-pointer items-start gap-3 rounded-input border p-3.5 transition-colors ${
+                    selectedPayment?.id === method.id
+                      ? 'border-app-accent bg-app-accent/10'
+                      : 'border-app-border bg-app-elevated/40 hover:border-app-border-strong'
+                  }`}
+                >
+                  <input
+                    type="radio"
+                    name="checkout-payment-method"
+                    value={method.id}
+                    checked={selectedPayment?.id === method.id}
+                    onChange={() => setSelectedPaymentId(method.id)}
+                    className="mt-1 accent-app-accent"
+                  />
+                  <span className="min-w-0 flex-1">
+                    <span className="flex flex-wrap items-center gap-2 font-medium text-app-text">
+                      {method.label}
+                      {method.isDefault && <Badge tone="accent">Predeterminado</Badge>}
+                    </span>
+                    <span className="mt-0.5 block text-sm text-app-muted">{method.detail}</span>
+                  </span>
+                </label>
+              ))}
+            </div>
+          ) : (
+            <div className="space-y-2 text-sm text-app-muted">
+              <p>No tienes métodos guardados para pagar este pedido.</p>
+              <Link to="/profile/payments" className="font-semibold text-app-accent hover:underline">
+                Agregar método de pago
+              </Link>
+            </div>
+          )}
+        </fieldset>
       </Card>
 
       <Card className="space-y-2 p-5">
@@ -286,7 +319,13 @@ export default function GoCheckout() {
 
       {submitError && <ErrorState title="Error al confirmar" message={submitError} onRetry={() => void confirm()} />}
 
-      <Button className="w-full flex-wrap gap-x-1.5" size="lg" loading={submitting} onClick={() => void confirm()}>
+      <Button
+        className="w-full flex-wrap gap-x-1.5"
+        size="lg"
+        loading={submitting}
+        disabled={!selectedPayment}
+        onClick={() => void confirm()}
+      >
         <span>Confirmar pedido ·</span>
         <DualPrice value={totals.total} inline secondaryClassName="text-white/80" />
       </Button>

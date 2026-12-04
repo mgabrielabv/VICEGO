@@ -15,33 +15,11 @@ import {
   ToastViewport,
   type ToastItem,
 } from '../../shared/ui'
-
-type LocalPaymentMethod = {
-  id: string
-  kind: 'tarjeta' | 'efectivo' | 'billetera'
-  label: string
-  detail: string
-  isDefault: boolean
-}
-
-const STORAGE_KEY = 'vice-payments'
-
-const defaultMethods: LocalPaymentMethod[] = [
-  { id: 'pm-card', kind: 'tarjeta', label: 'Tarjeta Visa', detail: '•••• 4242', isDefault: true },
-  { id: 'pm-wallet', kind: 'billetera', label: 'Billetera VICE', detail: 'Saldo promocional', isDefault: false },
-  { id: 'pm-cash', kind: 'efectivo', label: 'Efectivo', detail: 'Pago al recibir o llegar', isDefault: false },
-]
-
-function loadMethods(): LocalPaymentMethod[] {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY)
-    if (!raw) return defaultMethods
-    const parsed = JSON.parse(raw) as LocalPaymentMethod[]
-    return Array.isArray(parsed) && parsed.length > 0 ? parsed : defaultMethods
-  } catch {
-    return defaultMethods
-  }
-}
+import {
+  loadSavedPaymentMethods,
+  PAYMENT_METHODS_STORAGE_KEY,
+  type SavedPaymentMethod,
+} from '../../shared/lib/paymentMethods'
 
 const schema = z.object({
   label: z.string().min(2, 'Nombre requerido'),
@@ -51,13 +29,13 @@ const schema = z.object({
 type CardForm = z.infer<typeof schema>
 
 export default function PaymentsPage() {
-  const [methods, setMethods] = useState<LocalPaymentMethod[]>(() => loadMethods())
+  const [methods, setMethods] = useState<SavedPaymentMethod[]>(loadSavedPaymentMethods)
   const [open, setOpen] = useState(false)
   const [toasts, setToasts] = useState<ToastItem[]>([])
 
   useEffect(() => {
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(methods))
+      localStorage.setItem(PAYMENT_METHODS_STORAGE_KEY, JSON.stringify(methods))
     } catch {
       // ignore storage errors
     }
@@ -91,11 +69,12 @@ export default function PaymentsPage() {
   }
 
   const onSubmit = (values: CardForm) => {
-    const item: LocalPaymentMethod = {
+    const item: SavedPaymentMethod = {
       id: `pm-${Date.now()}`,
       kind: 'tarjeta',
       label: values.label.trim(),
       detail: `•••• ${values.last4}`,
+      paymentMethod: 'TARJETA',
       isDefault: methods.length === 0,
     }
     setMethods((prev) => [item, ...prev])
@@ -112,7 +91,7 @@ export default function PaymentsPage() {
             ← Perfil
           </Link>
           <h1 className="font-display text-2xl text-app-text md:text-3xl">Métodos de pago</h1>
-          <p className="text-sm text-app-muted">Configuración local simulada para tus pedidos y viajes.</p>
+          <p className="text-sm text-app-muted">Configuración local simulada para tus pedidos de ViceGO.</p>
         </div>
         <Button size="sm" onClick={() => setOpen(true)}>
           Agregar tarjeta

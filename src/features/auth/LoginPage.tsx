@@ -1,14 +1,14 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import { Navigate, useLocation, useNavigate } from 'react-router-dom'
 import { ProductMark } from '../../app/shells/ProductMark'
-import { ApiError, loginRequest, registerRequest } from '../../shared/api/client'
-import { defaultCityId } from '../../shared/api/trips'
+import { useQuery } from '@tanstack/react-query'
+import { ApiError, fetchCities, loginRequest, registerRequest } from '../../shared/api/client'
 import { useAppStore } from '../../shared/stores/appStore'
 import { useSessionStore } from '../../shared/stores/sessionStore'
-import { Button, Card, Input } from '../../shared/ui'
+import { Button, Card, Input, Select } from '../../shared/ui'
 import { loginSchema, registerSchema, type LoginForm, type RegisterForm } from './schemas'
 
 type LocationState = { from?: { pathname?: string; search?: string } } | null
@@ -47,12 +47,29 @@ export default function LoginPage() {
       email: '',
       phone: '',
       birthDate: '',
-      cityId: defaultCityId(),
+      cityId: 0,
       username: '',
       password: '',
       confirmPassword: '',
     },
   })
+
+  const citiesQuery = useQuery({
+    queryKey: ['auth', 'cities', 'Zulia'],
+    queryFn: () => fetchCities('Zulia'),
+    staleTime: 5 * 60 * 1000,
+  })
+
+  useEffect(() => {
+    const cities = citiesQuery.data
+    if (!cities?.length) return
+    const first = cities[0]
+    if (!first) return
+    const current = registerForm.getValues('cityId')
+    if (!cities.some((city) => city.id === current)) {
+      registerForm.setValue('cityId', first.id, { shouldValidate: true })
+    }
+  }, [citiesQuery.data, registerForm])
 
   if (isAuthenticated) return <Navigate to={destination} replace />
 
@@ -256,14 +273,22 @@ export default function LoginPage() {
               label={t('auth.birthDate')}
               error={registerForm.formState.errors.birthDate?.message}
             />
-            <Input
-              {...registerForm.register('cityId')}
-              type="number"
-              min={1}
+            <Select
+              {...registerForm.register('cityId', { valueAsNumber: true })}
               label={t('auth.cityId')}
-              hint="Usa el id de una ciudad existente en el backend."
+              hint={citiesQuery.isError ? t('auth.cityLoadError') : t('auth.cityHint')}
               error={registerForm.formState.errors.cityId?.message}
-            />
+              disabled={citiesQuery.isLoading || citiesQuery.isError}
+            >
+              <option value={0} disabled>
+                {citiesQuery.isLoading ? t('auth.cityLoading') : t('auth.cityPlaceholder')}
+              </option>
+              {(citiesQuery.data ?? []).map((city) => (
+                <option key={city.id} value={city.id}>
+                  {city.name}
+                </option>
+              ))}
+            </Select>
             {serverError && (
               <p className="text-sm text-app-danger sm:col-span-2" role="alert">
                 {serverError}

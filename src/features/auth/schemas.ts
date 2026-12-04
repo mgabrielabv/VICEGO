@@ -23,7 +23,7 @@ export const registerSchema = z
     email: z.string().trim().toLowerCase().email('Ingresa un correo válido').max(120),
     phone: z.string().trim().min(1, 'Ingresa tu teléfono').max(20),
     birthDate,
-    cityId: z.coerce.number().int().positive('Ingresa un id de ciudad válido'),
+    cityId: z.coerce.number().int().positive('Selecciona una ciudad válida'),
     username: z
       .string()
       .trim()

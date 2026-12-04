@@ -28,6 +28,13 @@ export type RegisterInput = {
   password: string
 }
 
+export type CityOption = {
+  id: number
+  name: string
+  stateId: number
+  stateName: string
+}
+
 export type RegisterResult = {
   userId: string
   email: string
@@ -172,6 +179,18 @@ export async function registerRequest(input: RegisterInput): Promise<RegisterRes
   )
   if (!body.ok || !body.data?.userId) {
     throw new ApiError('No se pudo crear la cuenta', 500, 'INVALID_RESPONSE')
+  }
+  return body.data
+}
+
+export async function fetchCities(state = 'Zulia'): Promise<CityOption[]> {
+  const body = await apiRequest<{ ok: boolean; data: CityOption[] }>(
+    `/api/auth/cities?state=${encodeURIComponent(state)}`,
+    { method: 'GET' },
+    { retry: false },
+  )
+  if (!body.ok || !Array.isArray(body.data)) {
+    throw new ApiError('No se pudo cargar el catálogo de ciudades', 500, 'INVALID_RESPONSE')
   }
   return body.data
 }

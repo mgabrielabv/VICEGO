@@ -114,10 +114,11 @@ export default defineConfig({
         },
       },
       // Backend: servicios de autenticación (el borde nginx hacía el prefijo /api/auth/).
-      '^/api/auth/(login|register|refresh|logout)$': {
+      // Excluye /execute: esas rutas las maneja el traductor HTTP→gRPC del gateway.
+      '^/api/auth/(?!execute)': {
         target: 'http://127.0.0.1:3001',
         changeOrigin: true,
-        rewrite: (path) => path.replace(/^\/api\/auth\//, '/'),
+        rewrite: (path) => path.replace(/^\/api\/auth\/?/, '/'),
       },
     },
   },
@@ -162,10 +163,10 @@ export default defineConfig({
           })
         },
       },
-      '^/api/auth/(login|register|refresh|logout)$': {
+      '^/api/auth/(?!execute)': {
         target: 'http://127.0.0.1:3001',
         changeOrigin: true,
-        rewrite: (path) => path.replace(/^\/api\/auth\//, '/'),
+        rewrite: (path) => path.replace(/^\/api\/auth\/?/, '/'),
       },
     },
   },

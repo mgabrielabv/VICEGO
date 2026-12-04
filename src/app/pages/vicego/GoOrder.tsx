@@ -3,11 +3,10 @@ import L from 'leaflet'
 import { useEffect, useMemo, useState } from 'react'
 import { MapContainer, Marker, Polyline, TileLayer, useMap } from 'react-leaflet'
 import { useParams } from 'react-router-dom'
-import { Badge, Button, Card, Chip, ErrorState, Skeleton } from '../../../shared/ui'
+import { Badge, Button, Card, Chip, DualPrice, ErrorState, Skeleton } from '../../../shared/ui'
 import { ToastViewport, type ToastItem } from '../../../shared/ui/Toast'
 import { GoCourierIcon, GoMotorbikeIcon, GoTrackingIcon } from '../../../shared/ui/icons'
 import { fetchOrder, rateOrder } from '../../../shared/api/delivery'
-import { formatMoney } from '../../../shared/lib/format'
 import { useAppStore } from '../../../shared/stores/appStore'
 import type { OrderStatus } from '../../../features/vicego/types'
 import { Check, Star } from 'lucide-react'
@@ -243,7 +242,7 @@ export default function GoOrder() {
           )}
 
           <div className="border-t border-app-border pt-4 text-sm text-app-muted">
-            Total: <span className="font-semibold text-app-text">{formatMoney(order.total)}</span>
+            Total: <DualPrice value={order.total} inline className="font-semibold text-app-text" />
             <span className="mx-2 text-app-border-strong">·</span>
             {order.address}
           </div>

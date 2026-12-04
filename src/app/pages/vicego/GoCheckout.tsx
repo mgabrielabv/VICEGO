@@ -7,6 +7,7 @@ import {
   Button,
   Card,
   Chip,
+  DualPrice,
   EmptyState,
   ErrorState,
   GoCartIcon,
@@ -16,7 +17,6 @@ import {
   SuccessBurst,
 } from '../../../shared/ui'
 import { CITY } from '../../../shared/lib/constants'
-import { formatMoney } from '../../../shared/lib/format'
 import { useAppStore } from '../../../shared/stores/appStore'
 import {
   createOrder,
@@ -262,32 +262,33 @@ export default function GoCheckout() {
         <div className="mb-1 text-sm font-semibold text-app-text">Resumen</div>
         <div className="flex justify-between text-sm text-app-muted tabular-nums">
           <span>Subtotal</span>
-          <span className="text-app-text">{formatMoney(totals.subtotal)}</span>
+          <DualPrice value={totals.subtotal} inline className="text-app-text" />
         </div>
         <div className="flex justify-between text-sm text-app-muted tabular-nums">
           <span>Envío</span>
-          <span className="text-app-text">{formatMoney(totals.effectiveFee)}</span>
+          <DualPrice value={totals.effectiveFee} inline className="text-app-text" />
         </div>
         {totals.discount > 0 && (
           <div className="flex justify-between text-sm text-app-muted tabular-nums">
             <span>Descuento</span>
-            <span className="text-app-success">- {formatMoney(totals.discount)}</span>
+            <DualPrice value={totals.discount} prefix="- " inline className="text-app-success" />
           </div>
         )}
         <div className="flex justify-between text-sm text-app-muted tabular-nums">
           <span>Propina</span>
-          <span className="text-app-text">{formatMoney(totals.tip)}</span>
+          <DualPrice value={totals.tip} inline className="text-app-text" />
         </div>
         <div className="flex justify-between border-t border-app-border pt-3 font-semibold text-app-text tabular-nums">
           <span>Total</span>
-          <span>{formatMoney(totals.total)}</span>
+          <DualPrice value={totals.total} inline />
         </div>
       </Card>
 
       {submitError && <ErrorState title="Error al confirmar" message={submitError} onRetry={() => void confirm()} />}
 
-      <Button className="w-full" size="lg" loading={submitting} onClick={() => void confirm()}>
-        Confirmar pedido · {formatMoney(totals.total)}
+      <Button className="w-full flex-wrap gap-x-1.5" size="lg" loading={submitting} onClick={() => void confirm()}>
+        <span>Confirmar pedido ·</span>
+        <DualPrice value={totals.total} inline secondaryClassName="text-white/80" />
       </Button>
     </div>
   )

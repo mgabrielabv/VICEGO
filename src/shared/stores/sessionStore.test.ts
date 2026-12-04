@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest'
-import { useSessionStore } from './sessionStore'
+import { getSessionFirstName, useSessionStore } from './sessionStore'
 
 describe('sessionStore', () => {
   beforeEach(() => {
@@ -30,6 +30,7 @@ describe('sessionStore', () => {
     expect(state.isAuthenticated).toBe(true)
     expect(state.accessToken).toBe('access-token')
     expect(state.expiresAt).toBeGreaterThan(Date.now())
+    expect(state.user?.name).toBe('a_b')
     expect(state.user?.email).toBe('a@b.com')
     expect(state.user?.profiles).toEqual([{ id: 1, name: 'Pasajero' }])
 
@@ -43,5 +44,38 @@ describe('sessionStore', () => {
     expect(useSessionStore.getState().isAuthenticated).toBe(false)
     expect(useSessionStore.getState().accessToken).toBeNull()
     expect(useSessionStore.getState().user).toBeNull()
+  })
+
+  it('uses the person name for display and keeps the username unchanged', () => {
+    useSessionStore.getState().loginSession({
+      accessToken: 'access-token',
+      user: {
+        id: '2',
+        username: 'lowercase_user',
+        firstName: 'María',
+        lastName: 'Pérez',
+      },
+    })
+
+    const user = useSessionStore.getState().user
+    expect(user?.name).toBe('María Pérez')
+    expect(user?.firstName).toBe('María')
+    expect(user?.username).toBe('lowercase_user')
+  })
+
+  it('does not treat a username-derived display name as a first name', () => {
+    expect(
+      getSessionFirstName({
+        name: 'Abrahamalmeida',
+        username: 'abrahamalmeida',
+      }),
+    ).toBeUndefined()
+
+    expect(
+      getSessionFirstName({
+        name: 'Abraham Almeida',
+        username: 'abrahamalmeida',
+      }),
+    ).toBe('Abraham')
   })
 })

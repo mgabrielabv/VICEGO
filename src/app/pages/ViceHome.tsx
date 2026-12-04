@@ -8,7 +8,7 @@ import logoVice from '../../assets/brand/logo_vice.png'
 import { useReducedMotion } from '../../shared/hooks/useReducedMotion'
 import { applyViceMeta } from '../../shared/lib/motion'
 import { useAppStore } from '../../shared/stores/appStore'
-import { useSessionStore } from '../../shared/stores/sessionStore'
+import { getSessionFirstName, useSessionStore } from '../../shared/stores/sessionStore'
 import { useRidesStore } from '../../features/viceRides/store'
 import { useAppSwitch } from '../switch/useAppSwitch'
 import goBanner from '../../assets/brand/gobanner.png'
@@ -36,7 +36,7 @@ export default function ViceHome() {
     }
   }, [])
 
-  const firstName = user?.name?.trim().split(/\s+/)[0] ?? 'Jason'
+  const firstName = getSessionFirstName(user)
   const initials = (user?.name ?? 'Jason')
     .split(/\s+/)
     .map((part) => part[0])
@@ -75,7 +75,7 @@ export default function ViceHome() {
             <span className="grid h-7 w-7 place-items-center rounded-full bg-gradient-to-br from-[#FF3D91] to-[#7C3AED] text-[11px] font-semibold text-white">
               {initials || 'V'}
             </span>
-            <span className="max-w-[8rem] truncate font-medium">{firstName}</span>
+            <span className="max-w-[8rem] truncate font-medium">{firstName ?? 'Perfil'}</span>
             <ArrowRight size={14} className="text-white/40 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
           </Link>
         </header>

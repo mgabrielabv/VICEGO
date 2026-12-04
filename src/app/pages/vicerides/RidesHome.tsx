@@ -4,10 +4,9 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { MapContainer, Marker, Polyline, TileLayer, useMap } from 'react-leaflet'
 import L from 'leaflet'
-import { Badge, Button, Card, ErrorState, Input, Skeleton } from '../../../shared/ui'
+import { Badge, Button, Card, DualPrice, ErrorState, Input, Skeleton } from '../../../shared/ui'
 import { RidesClockIcon, RidesShieldIcon } from '../../../shared/ui/icons'
 import { CITY } from '../../../shared/lib/constants'
-import { formatMoney } from '../../../shared/lib/format'
 import { useAppStore } from '../../../shared/stores/appStore'
 import { useSessionStore } from '../../../shared/stores/sessionStore'
 import { useRidesStore } from '../../../features/viceRides/store'
@@ -485,7 +484,7 @@ export default function RidesHome() {
                       </div>
                     </div>
                     <div className="shrink-0 text-right">
-                      <div className="text-base font-bold text-app-text tabular-nums">{formatMoney(q.price)}</div>
+                      <DualPrice value={q.price} className="text-base font-bold text-app-text" />
                     </div>
                   </button>
                 )
@@ -502,12 +501,17 @@ export default function RidesHome() {
 
             <Button
               size="lg"
-              className="w-full"
+              className="w-full flex-wrap gap-x-1.5"
               onClick={() => requestMutation.mutate()}
               disabled={requestMutation.isPending}
               loading={requestMutation.isPending}
             >
-              {selectedQuote ? `Pedir ${rideMeta[selectedType].name} · ${formatMoney(selectedQuote.price)}` : 'Solicitar viaje'}
+              {selectedQuote ? (
+                <>
+                  <span>Pedir {rideMeta[selectedType].name} ·</span>
+                  <DualPrice value={selectedQuote.price} inline secondaryClassName="text-white/80" />
+                </>
+              ) : 'Solicitar viaje'}
             </Button>
 
             <div className="flex items-center justify-center gap-1.5 text-xs text-app-muted">

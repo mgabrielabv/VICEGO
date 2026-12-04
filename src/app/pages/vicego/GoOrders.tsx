@@ -5,6 +5,7 @@ import {
   Badge,
   Button,
   Card,
+  DualPrice,
   EmptyState,
   ErrorState,
   GoOrderBagIcon,
@@ -14,7 +15,6 @@ import {
   type ToastItem,
 } from '../../../shared/ui'
 import { fetchOrders } from '../../../shared/api/delivery'
-import { formatMoney } from '../../../shared/lib/format'
 import { useCartStore } from '../../../features/vicego/cartStore'
 import type { Order, OrderStatus } from '../../../features/vicego/types'
 
@@ -108,7 +108,7 @@ export default function GoOrders() {
                 </div>
                 <p className="text-xs text-app-muted">{new Date(o.createdAt).toLocaleString()}</p>
               </div>
-              <div className="text-base font-semibold text-app-text tabular-nums">{formatMoney(o.total)}</div>
+              <DualPrice value={o.total} className="text-right text-base font-semibold text-app-text" />
             </div>
             <p className="line-clamp-1 text-sm text-app-muted">{o.lines.map((l) => `${l.qty}× ${l.name}`).join(', ')}</p>
             <div className="flex flex-wrap gap-2 pt-1">

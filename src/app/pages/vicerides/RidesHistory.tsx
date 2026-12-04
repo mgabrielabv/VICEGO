@@ -4,6 +4,7 @@ import {
   Badge,
   Button,
   Card,
+  DualPrice,
   EmptyState,
   ErrorState,
   RidesCarIcon,
@@ -11,7 +12,6 @@ import {
   RidesRouteIcon,
   Skeleton,
 } from '../../../shared/ui'
-import { formatMoney } from '../../../shared/lib/format'
 import { fetchTrips } from '../../../shared/api/trips'
 import type { Trip, TripStatus } from '../../../features/viceRides/types'
 
@@ -99,7 +99,7 @@ export default function RidesHistory() {
                   </span>
                 </div>
               </div>
-              <div className="text-base font-semibold text-app-text tabular-nums">{formatMoney(t.price)}</div>
+              <DualPrice value={t.price} className="text-right text-base font-semibold text-app-text" />
             </div>
             <div className="flex gap-2">
               <Link to={`/rides/trip/${t.id}`}>

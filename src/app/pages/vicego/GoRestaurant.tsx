@@ -7,6 +7,7 @@ import {
   Button,
   Card,
   Chip,
+  DualPrice,
   ErrorState,
   GoCartIcon,
   GoHeartIcon,
@@ -15,7 +16,6 @@ import {
   Skeleton,
 } from '../../../shared/ui'
 import { fetchRestaurant, menuForRestaurant } from '../../../shared/api/delivery'
-import { formatMoney } from '../../../shared/lib/format'
 import { useCartStore } from '../../../features/vicego/cartStore'
 import type { MenuItem } from '../../../features/vicego/types'
 
@@ -170,7 +170,8 @@ export default function GoRestaurant() {
                 <span className="font-normal text-app-muted">({r.reviewsCount})</span>
               </div>
               <div className="text-app-muted">
-                {r.etaMin}-{r.etaMax} min · {r.deliveryFee === 0 ? 'Envío gratis' : formatMoney(r.deliveryFee)}
+                {r.etaMin}-{r.etaMax} min ·{' '}
+                {r.deliveryFee === 0 ? 'Envío gratis' : <DualPrice value={r.deliveryFee} inline />}
               </div>
             </div>
           </div>
@@ -238,7 +239,9 @@ export default function GoRestaurant() {
                             {it.popular && <Badge tone="accent">Popular</Badge>}
                           </div>
                           <p className="line-clamp-2 text-xs text-app-muted">{it.description}</p>
-                          <p className="pt-0.5 text-sm font-semibold text-app-text tabular-nums">{formatMoney(it.price)}</p>
+                          <p className="pt-0.5 text-sm font-semibold text-app-text">
+                            <DualPrice value={it.price} />
+                          </p>
                         </div>
                       </button>
                     ))}
@@ -258,7 +261,8 @@ export default function GoRestaurant() {
           >
             <GoCartIcon size={17} />
             <span>
-              Ver carrito · {cartCount} {cartCount === 1 ? 'item' : 'items'} · {formatMoney(cartSubtotal)}
+              Ver carrito · {cartCount} {cartCount === 1 ? 'item' : 'items'} ·{' '}
+              <DualPrice value={cartSubtotal} inline secondaryClassName="text-white/80" />
             </span>
           </Link>
         </div>
@@ -281,7 +285,11 @@ export default function GoRestaurant() {
                     return (
                       <Chip key={o.id} selected={sel} onClick={() => toggleOpt(g.id, o.id, g.max, g.required)}>
                         {o.name}
-                        {o.extra ? ` (+${formatMoney(o.extra)})` : ''}
+                        {o.extra > 0 && (
+                          <span className="inline-flex items-center">
+                            {' '}(<DualPrice value={o.extra} prefix="+ " inline />)
+                          </span>
+                        )}
                       </Chip>
                     )
                   })}
@@ -315,7 +323,8 @@ export default function GoRestaurant() {
                 </button>
               </div>
               <Button onClick={() => doAdd(false)} disabled={!canAdd || !r.isOpen}>
-                Agregar · {formatMoney((selected.price + extras) * qty)}
+                <span>Agregar ·</span>
+                <DualPrice value={(selected.price + extras) * qty} inline secondaryClassName="text-white/80" />
               </Button>
             </div>
           </div>

@@ -1,8 +1,7 @@
 import { Minus, Plus, Trash2 } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { Button, Card, Chip, EmptyState, GoCartIcon, GoOffersIcon, Input } from '../../../shared/ui'
-import { formatMoney } from '../../../shared/lib/format'
+import { Button, Card, Chip, DualPrice, EmptyState, GoCartIcon, GoOffersIcon, Input } from '../../../shared/ui'
 import { validateCoupon } from '../../../features/vicego/coupons'
 import { calcCartTotals, useCartStore } from '../../../features/vicego/cartStore'
 
@@ -74,7 +73,9 @@ export default function GoCart() {
               <div className="font-semibold text-app-text">{l.name}</div>
               {l.optionsSummary && <div className="text-xs text-app-muted">{l.optionsSummary}</div>}
               {l.note && <div className="text-xs text-app-muted">Nota: {l.note}</div>}
-              <div className="pt-1 text-sm font-semibold text-app-text tabular-nums">{formatMoney(l.unitPrice)}</div>
+              <div className="pt-1 text-sm font-semibold text-app-text">
+                <DualPrice value={l.unitPrice} />
+              </div>
             </div>
             <div className="flex flex-col items-end gap-2">
               <div className="inline-flex items-center gap-1.5 rounded-chip border border-app-border bg-app-elevated p-1">
@@ -160,28 +161,29 @@ export default function GoCart() {
       </Card>
 
       <Card className="space-y-2.5 p-5">
-        <Row label="Subtotal" value={formatMoney(totals.subtotal)} />
-        <Row label="Envío" value={formatMoney(totals.effectiveFee)} />
-        {totals.discount > 0 && <Row label="Descuento" value={`- ${formatMoney(totals.discount)}`} />}
-        <Row label="Propina" value={formatMoney(totals.tip)} />
+        <Row label="Subtotal" value={totals.subtotal} />
+        <Row label="Envío" value={totals.effectiveFee} />
+        {totals.discount > 0 && <Row label="Descuento" value={totals.discount} prefix="- " />}
+        <Row label="Propina" value={totals.tip} />
         <div className="flex justify-between border-t border-app-border pt-3 text-base font-semibold text-app-text tabular-nums">
           <span>Total</span>
-          <span>{formatMoney(totals.total)}</span>
+          <DualPrice value={totals.total} inline />
         </div>
       </Card>
 
-      <Button className="w-full" size="lg" onClick={() => navigate('/go/checkout')}>
-        Continuar al checkout · {formatMoney(totals.total)}
+      <Button className="w-full flex-wrap gap-x-1.5" size="lg" onClick={() => navigate('/go/checkout')}>
+        <span>Continuar al checkout ·</span>
+        <DualPrice value={totals.total} inline secondaryClassName="text-white/80" />
       </Button>
     </div>
   )
 }
 
-function Row({ label, value }: { label: string; value: string }) {
+function Row({ label, value, prefix }: { label: string; value: number; prefix?: string }) {
   return (
-    <div className="flex justify-between text-sm text-app-muted tabular-nums">
+    <div className="flex justify-between gap-3 text-sm text-app-muted">
       <span>{label}</span>
-      <span className="text-app-text">{value}</span>
+      <DualPrice value={value} prefix={prefix} inline className="text-app-text" />
     </div>
   )
 }

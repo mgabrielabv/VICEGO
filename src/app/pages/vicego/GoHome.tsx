@@ -19,6 +19,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import {
   Button,
   CoachMarks,
+  DualPrice,
   EmptyState,
   ErrorState,
   GoOffersIcon,
@@ -26,9 +27,8 @@ import {
   type CoachStep,
 } from '../../../shared/ui'
 import { bootstrapCatalog, fetchCommerces } from '../../../shared/api/delivery'
-import { formatMoney } from '../../../shared/lib/format'
 import { useRidesStore } from '../../../features/viceRides/store'
-import { useSessionStore } from '../../../shared/stores/sessionStore'
+import { getSessionFirstName, useSessionStore } from '../../../shared/stores/sessionStore'
 import type { Restaurant } from '../../../features/vicego/types'
 
 const steps: CoachStep[] = [
@@ -46,6 +46,12 @@ const categories = [
   { id: 'Café', label: 'Café', Icon: Coffee },
   { id: 'Saludable', label: 'Saludable', Icon: Salad },
 ] as const
+
+function getGreeting(hour: number): string {
+  if (hour >= 5 && hour < 12) return 'Buenos días'
+  if (hour >= 12 && hour < 19) return 'Buenas tardes'
+  return 'Buenas noches'
+}
 
 function coverStyle(r: Restaurant) {
   return { backgroundImage: `url(${r.cover})` }
@@ -76,7 +82,7 @@ function FavoriteCard({ r }: { r: Restaurant }) {
         </div>
         <p className="truncate text-xs text-app-muted">
           {r.cuisine.join(' · ')} · {r.etaMin}-{r.etaMax} min ·{' '}
-          {r.deliveryFee === 0 ? 'Envío gratis' : `Envío ${formatMoney(r.deliveryFee)}`}
+          {r.deliveryFee === 0 ? 'Envío gratis' : <><span>Envío </span><DualPrice value={r.deliveryFee} inline /></>}
         </p>
       </div>
     </Link>
@@ -107,7 +113,9 @@ function NearbyRow({ r }: { r: Restaurant }) {
             {r.etaMin}-{r.etaMax} min
           </span>
           <span aria-hidden="true">•</span>
-          <span>{r.deliveryFee === 0 ? 'Envío gratis' : `Envío ${formatMoney(r.deliveryFee)}`}</span>
+          <span>
+            {r.deliveryFee === 0 ? 'Envío gratis' : <><span>Envío </span><DualPrice value={r.deliveryFee} inline /></>}
+          </span>
         </div>
       </div>
     </Link>
@@ -124,7 +132,8 @@ function PopularCard({ r }: { r: Restaurant }) {
       <div className="space-y-1 p-3.5">
         <h3 className="truncate font-display text-base tracking-[0.02em] text-app-text">{r.name}</h3>
         <p className="truncate text-xs tabular-nums text-app-muted">
-          {r.cuisine[0]} · {r.etaMin} min · {r.deliveryFee === 0 ? 'Gratis' : formatMoney(r.deliveryFee)}
+          {r.cuisine[0]} · {r.etaMin} min ·{' '}
+          {r.deliveryFee === 0 ? 'Gratis' : <DualPrice value={r.deliveryFee} inline />}
         </p>
       </div>
     </Link>
@@ -153,7 +162,8 @@ export default function GoHome() {
   const nearby = useMemo(() => items.filter((r) => r.etaMax <= 30).slice(0, 4), [items])
   const mostOrdered = useMemo(() => [...items].sort((a, b) => b.rating - a.rating).slice(0, 6), [items])
   const hero = items.find((r) => r.promo) ?? items[0]
-  const firstName = user?.name?.trim().split(/\s+/)[0] ?? 'Jason'
+  const firstName = getSessionFirstName(user)
+  const greeting = getGreeting(new Date().getHours())
   const address = savedPlaces[0]?.line1 ?? 'Elige tu dirección'
 
   return (
@@ -163,7 +173,7 @@ export default function GoHome() {
         <header className="flex items-center justify-between gap-3">
           <div className="flex min-w-0 flex-col gap-1">
             <h1 className="font-display text-2xl leading-tight tracking-[0.01em] text-app-text md:text-3xl">
-              Hola, {firstName}
+              {greeting}{firstName ? `, ${firstName}` : ''}
             </h1>
             <Link
               to="/profile/addresses"

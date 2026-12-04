@@ -31,6 +31,11 @@
     transition: background-color var(--motion-base) var(--ease-out), color var(--motion-base) var(--ease-out);
   }
 
+  html:has([data-dark-overscroll='true']),
+  body:has([data-dark-overscroll='true']) {
+    background-color: #090817;
+  }
+
   button,
   input,
   textarea,
@@ -51,6 +56,44 @@
 }
 
 @layer components {
+  .auth-page-content {
+    padding-block-start: calc(1.5rem + env(safe-area-inset-top, 0px));
+    padding-block-end: calc(1.5rem + env(safe-area-inset-bottom, 0px));
+  }
+
+  @media (min-width: 768px) {
+    .auth-page-content {
+      padding-block-start: calc(2.5rem + env(safe-area-inset-top, 0px));
+      padding-block-end: calc(2.5rem + env(safe-area-inset-bottom, 0px));
+    }
+  }
+
+  .auth-date-field {
+    min-width: 0;
+  }
+
+  .auth-date-field > div {
+    min-width: 0;
+  }
+
+  .auth-date-field > div > .relative {
+    min-width: 0;
+    overflow: hidden;
+    border-radius: 12px;
+  }
+
+  .auth-date-input {
+    -webkit-appearance: none;
+    appearance: none;
+  }
+
+  .auth-date-input::-webkit-date-and-time-value {
+    display: block;
+    width: 100%;
+    min-width: 0;
+    text-align: left;
+  }
+
   /* Kept name for compatibility, now a quiet elevated surface instead of loud glass. */
   .glass {
     background: var(--app-surface);

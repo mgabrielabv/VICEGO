@@ -6,6 +6,9 @@ export type AuthUser = {
   id: string
   email: string
   username: string
+  name?: string
+  firstName?: string
+  lastName?: string
   profiles: Profile[]
 }
 

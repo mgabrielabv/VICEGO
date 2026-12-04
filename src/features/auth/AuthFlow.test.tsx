@@ -67,15 +67,16 @@ function registerResponse() {
 
 /** El registro consume ciudades + alta de cuenta; el login consume la sesión. */
 function mockAuthFetch() {
-  return vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
+  return vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
     const url = String(input)
     if (url.includes('/api/auth/cities')) return citiesResponse()
     if (url.includes('/api/auth/register')) return registerResponse()
-    return sessionResponse()
+    const identifier = JSON.parse(String(init?.body ?? '{}')).identifier
+    return sessionResponse(typeof identifier === 'string' ? identifier : undefined)
   })
 }
 
-function sessionResponse() {
+function sessionResponse(username = 'vice_user') {
   return new Response(
     JSON.stringify({
       ok: true,
@@ -85,7 +86,7 @@ function sessionResponse() {
         expiresIn: 900,
         user: {
           id: 'u1',
-          username: 'vice_user',
+          username,
           email: 'test@vice.app',
           profiles: [{ id: 1, name: 'Pasajero' }],
         },
@@ -96,6 +97,7 @@ function sessionResponse() {
 }
 
 async function signIn(user: ReturnType<typeof userEvent.setup>) {
+  await user.click(screen.getByRole('button', { name: 'Iniciar sesión' }))
   await user.type(screen.getByPlaceholderText(/admin_prueba/i), 'admin_prueba')
   await user.type(screen.getByPlaceholderText('••••••••'), 'Password123')
   await user.click(screen.getByRole('button', { name: /iniciar sesión/i }))
@@ -161,13 +163,25 @@ describe('auth flow', () => {
     await screen.findByText('DEEP_TARGET_CART')
   })
 
+  it('lleva al inicio VICE aunque el onboarding estuviera pendiente', async () => {
+    const user = userEvent.setup()
+    mockAuthFetch()
+    useAppStore.setState({ onboardingDone: false })
+
+    render(<App />)
+    await signIn(user)
+
+    await screen.findByText('VICE_HOME')
+    expect(useAppStore.getState().onboardingDone).toBe(true)
+  })
+
   it('registra la cuenta en tres pasos y entra a VICE', async () => {
     const user = userEvent.setup()
     const fetchSpy = mockAuthFetch()
 
     render(<App />)
 
-    await user.click(screen.getByRole('tab', { name: /crear cuenta/i }))
+    await user.click(screen.getByRole('button', { name: 'Crear cuenta' }))
     await screen.findByText('Crea tu cuenta.')
 
     await user.type(screen.getByLabelText('Nombre'), 'Valeria')
@@ -189,15 +203,17 @@ describe('auth flow', () => {
     await user.click(screen.getByRole('button', { name: /ViceRides/i }))
     await user.click(screen.getByRole('button', { name: /finalizar registro/i }))
 
-    await screen.findByText('Bienvenido a VICE, Valeria.')
+    await screen.findByText('VICE_HOME')
     expect(
       fetchSpy.mock.calls.some(([input]) => String(input).includes('/api/auth/register')),
     ).toBe(true)
-    expect(useSessionStore.getState().isAuthenticated).toBe(false)
-
-    await user.click(screen.getByRole('button', { name: /entrar a vice/i }))
-    await screen.findByText('VICE_HOME')
     expect(useSessionStore.getState().isAuthenticated).toBe(true)
+    expect(useSessionStore.getState().user).toMatchObject({
+      name: 'Valeria Mendoza',
+      firstName: 'Valeria',
+      lastName: 'Mendoza',
+      username: 'valeria',
+    })
     expect(useAppStore.getState().lastProduct).toBe('rides')
   })
 })

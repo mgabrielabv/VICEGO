@@ -2,9 +2,8 @@ import { useQuery } from '@tanstack/react-query'
 import { Search, SlidersHorizontal, Star } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { Button, Chip, EmptyState, ErrorState, Sheet, Skeleton } from '../../../shared/ui'
+import { Button, Chip, DualPrice, EmptyState, ErrorState, Sheet, Skeleton } from '../../../shared/ui'
 import { fetchCommerces } from '../../../shared/api/delivery'
-import { formatMoney } from '../../../shared/lib/format'
 
 const cuisines = ['Pizza', 'Burgers', 'Sushi', 'Tacos', 'Arepas', 'Pollo frito', 'Postres', 'Saludable', 'Café', 'Parrilla', 'Empanadas', 'Helados']
 
@@ -159,7 +158,9 @@ export default function GoSearch() {
                   {r.deliveryFee === 0 ? (
                     <span className="text-app-success">Envío gratis</span>
                   ) : (
-                    <span className="text-app-muted">Envío {formatMoney(r.deliveryFee)}</span>
+                    <span className="text-app-muted">
+                      Envío <DualPrice value={r.deliveryFee} inline />
+                    </span>
                   )}
                   {!r.isOpen && <span className="ml-2 text-app-danger">Cerrado</span>}
                 </div>

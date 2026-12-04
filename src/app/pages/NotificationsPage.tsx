@@ -4,6 +4,8 @@ import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { EmptyState } from '../../shared/ui'
 import { formatMoney } from '../../shared/lib/format'
+import { formatBs } from '../../shared/lib/bcv'
+import { useBcvRate } from '../../shared/hooks/useBcvRate'
 import { fetchOrders } from '../../shared/api/delivery'
 import { fetchTrips } from '../../shared/api/trips'
 import { useRidesStore } from '../../features/viceRides/store'
@@ -78,6 +80,7 @@ function NoticeIcon({ icon }: { icon: Notice['icon'] }) {
 export default function NotificationsPage() {
   const localHistory = useRidesStore((s) => s.history)
   const [readIds, setReadIds] = useState<string[]>(loadRead)
+  const { rate } = useBcvRate()
 
   const ordersQuery = useQuery({ queryKey: ['orders'], queryFn: () => fetchOrders(), refetchInterval: 6000 })
   const tripsQuery = useQuery({ queryKey: ['rides-history'], queryFn: fetchTrips, refetchInterval: 6000 })
@@ -95,7 +98,7 @@ export default function NotificationsPage() {
         id: `order-${order.id}-${order.status}`,
         app: 'go',
         title: orderTitles[order.status] ?? 'Actualización de tu pedido',
-        body: `${order.restaurantName} · ${formatMoney(order.total)}`,
+        body: `${order.restaurantName} · ${formatMoney(order.total)}${rate ? ` · ${formatBs(order.total, rate)}` : ''}`,
         at: order.createdAt,
         href: isActive ? `/go/order/${order.id}` : `/go/restaurant/${order.restaurantId}`,
         icon: order.status === 'delivered' ? 'check' : 'order',
@@ -109,7 +112,7 @@ export default function NotificationsPage() {
         id: `trip-${trip.id}-${trip.status}`,
         app: 'rides',
         title: tripTitles[trip.status] ?? 'Actualización de tu viaje',
-        body: `${rideTypeLabels[trip.type]} · ${trip.destination.line1} · ${formatMoney(trip.price)}`,
+        body: `${rideTypeLabels[trip.type]} · ${trip.destination.line1} · ${formatMoney(trip.price)}${rate ? ` · ${formatBs(trip.price, rate)}` : ''}`,
         at: trip.createdAt,
         href: isActive || serverTripIds.has(trip.id) ? `/rides/trip/${trip.id}` : undefined,
         icon: trip.status === 'completed' ? 'check' : 'ride',
@@ -117,7 +120,7 @@ export default function NotificationsPage() {
     }
 
     return list.sort((a, b) => b.at.localeCompare(a.at)).slice(0, 10)
-  }, [localHistory, orders, serverTripIds, serverTrips])
+  }, [localHistory, orders, rate, serverTripIds, serverTrips])
 
   const unread = notices.filter((notice) => !readIds.includes(notice.id))
   const isLoading = ordersQuery.isLoading || tripsQuery.isLoading

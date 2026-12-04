@@ -17,7 +17,7 @@ import {
 import { useEffect, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
-import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
+import { Navigate, useLocation, useNavigate } from 'react-router-dom'
 import logoGo from '../../assets/brand/logo_vicego.png'
 import logoRides from '../../assets/brand/logo_vicerides.png'
 import logoVice from '../../assets/brand/logo_vice.png'
@@ -35,18 +35,8 @@ import { loginSchema, registerSchema, type LoginForm, type RegisterForm } from '
 
 type LocationState = { from?: { pathname?: string; search?: string } } | null
 
-type Mode = 'login' | 'register'
+type AuthView = 'welcome' | 'login' | 'register'
 type RegisterStep = 0 | 1 | 2
-
-type ReadySummary = {
-  firstName: string
-  cityName: string
-}
-
-type PendingCredentials = {
-  identifier: string
-  password: string
-}
 
 const ACCOUNT_FIELDS = [
   'firstName',
@@ -84,18 +74,14 @@ export default function LoginPage() {
   const location = useLocation()
   const reduced = useReducedMotion()
 
-  const [mode, setMode] = useState<Mode>('login')
+  const [authView, setAuthView] = useState<AuthView>('welcome')
   const [registerStep, setRegisterStep] = useState<RegisterStep>(0)
   const [preference, setPreference] = useState<'go' | 'rides'>('go')
   const [serverError, setServerError] = useState<string | null>(null)
-  const [ready, setReady] = useState<ReadySummary | null>(null)
-  const [pending, setPending] = useState<PendingCredentials | null>(null)
-  const [readyError, setReadyError] = useState<string | null>(null)
-  const [readyLoading, setReadyLoading] = useState(false)
 
   const isAuthenticated = useSessionStore((state) => state.isAuthenticated)
   const loginSession = useSessionStore((state) => state.loginSession)
-  const onboardingDone = useAppStore((state) => state.onboardingDone)
+  const setOnboardingDone = useAppStore((state) => state.setOnboardingDone)
   const setLastProduct = useAppStore((state) => state.setLastProduct)
 
   const from = (location.state as LocationState)?.from
@@ -103,7 +89,7 @@ export default function LoginPage() {
     from?.pathname && !from.pathname.startsWith('/auth')
       ? `${from.pathname}${from.search ?? ''}`
       : null
-  const destination = !onboardingDone ? '/onboarding' : (deepLink ?? '/')
+  const destination = deepLink ?? '/'
 
   const loginForm = useForm<LoginForm>({
     resolver: zodResolver(loginSchema),
@@ -131,7 +117,7 @@ export default function LoginPage() {
     queryKey: ['auth', 'cities', 'Zulia'],
     queryFn: () => fetchCities('Zulia'),
     staleTime: 5 * 60 * 1000,
-    enabled: mode === 'register',
+    enabled: authView === 'register',
   })
 
   useEffect(() => {
@@ -147,7 +133,11 @@ export default function LoginPage() {
     registerForm.setValue('cityId', preferred.id, { shouldValidate: true })
   }, [citiesQuery.data, registerForm])
 
-  if (isAuthenticated && !ready) return <Navigate to={destination} replace />
+  useEffect(() => {
+    if (window.scrollY !== 0) window.scrollTo(0, 0)
+  }, [authView, registerStep])
+
+  if (isAuthenticated) return <Navigate to={destination} replace />
 
   const errorMessage = (error: unknown, fallback: string) =>
     error instanceof ApiError ? error.message : fallback
@@ -160,8 +150,8 @@ export default function LoginPage() {
   const passwordsMismatch = confirmPassword.length > 0 && password !== confirmPassword
   const stepCopy = STEP_COPY[registerStep]
 
-  const switchMode = (next: Mode) => {
-    setMode(next)
+  const switchView = (next: Exclude<AuthView, 'welcome'>) => {
+    setAuthView(next)
     setServerError(null)
     if (next === 'register') setRegisterStep(0)
   }
@@ -171,6 +161,7 @@ export default function LoginPage() {
     try {
       const session = await loginRequest(values.identifier, values.password)
       loginSession(session)
+      setOnboardingDone(true)
       navigate(destination, { replace: true })
     } catch (error) {
       setServerError(errorMessage(error, t('auth.loginError')))
@@ -191,28 +182,29 @@ export default function LoginPage() {
         username: values.username,
         password: values.password,
       })
-      const cityName = citiesQuery.data?.find((city) => city.id === values.cityId)?.name ?? ''
-      setPending({ identifier: values.username, password: values.password })
-      setReady({ firstName: values.firstName.trim(), cityName })
-      setReadyError(null)
     } catch (error) {
       setServerError(errorMessage(error, t('auth.registerError')))
+      return
     }
-  }
 
-  const enterVice = async () => {
-    if (!pending) return
-    setReadyError(null)
-    setReadyLoading(true)
     try {
-      const session = await loginRequest(pending.identifier, pending.password)
-      loginSession(session)
+      const session = await loginRequest(values.username, values.password)
+      loginSession({
+        ...session,
+        user: {
+          ...session.user,
+          firstName: values.firstName,
+          lastName: values.lastName,
+        },
+      })
+      setOnboardingDone(true)
       setLastProduct(preference)
       navigate(destination, { replace: true })
     } catch (error) {
-      setReadyError(errorMessage(error, t('auth.loginError')))
-    } finally {
-      setReadyLoading(false)
+      loginForm.setValue('identifier', values.username)
+      loginForm.setValue('password', values.password)
+      setServerError(errorMessage(error, t('auth.loginError')))
+      setAuthView('login')
     }
   }
 
@@ -243,13 +235,18 @@ export default function LoginPage() {
       }
 
   return (
-    <div data-app="go" className="relative min-h-screen overflow-hidden bg-app-bg text-app-text">
+    <div
+      data-app="go"
+      data-theme="dark"
+      data-dark-overscroll="true"
+      className="relative min-h-screen overflow-hidden bg-app-bg text-app-text"
+    >
       <div className="pointer-events-none absolute inset-0" aria-hidden="true">
         <div className="absolute -left-24 top-10 h-72 w-72 rounded-full bg-app-accent/10 blur-3xl" />
         <div className="absolute -right-20 bottom-0 h-80 w-80 rounded-full bg-app-accent-2/10 blur-3xl" />
       </div>
 
-      <div className="relative mx-auto flex min-h-screen w-full max-w-5xl flex-col gap-6 px-4 py-6 md:px-8 md:py-10">
+      <div className="auth-page-content relative mx-auto flex min-h-screen w-full max-w-5xl flex-col gap-6 px-4 md:px-8">
         <header className="flex items-center justify-between gap-3">
           <span className="inline-flex items-center rounded-full bg-[#090817] px-3 py-1.5 shadow-sm ring-1 ring-white/10">
             <img src={logoVice} alt="VICE" className="h-6 w-auto object-contain" />
@@ -258,113 +255,63 @@ export default function LoginPage() {
             <span className="hidden text-[11px] font-semibold uppercase tracking-[0.18em] text-app-muted sm:inline">
               {t('auth.ecosystem')}
             </span>
-            {!onboardingDone ? (
-              <Link
-                to="/onboarding"
-                className="rounded-chip border border-app-border-strong bg-app-surface px-3 py-1.5 text-xs font-semibold text-app-text shadow-sm transition-colors hover:border-app-accent/50 hover:text-app-accent"
-              >
-                {t('auth.tour')}
-              </Link>
-            ) : (
-              <span className="inline-flex items-center gap-1.5 rounded-chip border border-app-border bg-app-surface px-3 py-1.5 text-xs font-medium text-app-muted">
-                <ShieldCheck size={14} className="text-app-accent-2" aria-hidden="true" />
-                {t('auth.secure')}
-              </span>
-            )}
+            <span className="inline-flex items-center gap-1.5 rounded-chip border border-app-border bg-app-surface px-3 py-1.5 text-xs font-medium text-app-muted">
+              <ShieldCheck size={14} className="text-app-accent-2" aria-hidden="true" />
+              {t('auth.secure')}
+            </span>
           </div>
         </header>
 
-        <main className="grid flex-1 items-start gap-6 lg:grid-cols-[minmax(0,0.95fr)_minmax(0,1.05fr)] lg:items-center">
-          <AuthBrandPanel />
+        <main className="grid flex-1 items-start gap-3 lg:grid-cols-[minmax(0,0.95fr)_minmax(0,1.05fr)] lg:items-center lg:gap-6">
+          <div className={authView === 'welcome' ? undefined : 'hidden lg:block'}>
+            <AuthBrandPanel />
+          </div>
 
-          <Card className="relative w-full overflow-hidden p-5 md:p-7">
-            {ready ? (
-              <div className="flex flex-col items-center gap-5 text-center">
-                <span className="grid h-20 w-20 place-items-center rounded-full border border-app-accent/30 bg-app-accent/10 text-app-accent shadow-accent">
-                  <CheckCircle2 size={42} aria-hidden="true" />
-                </span>
-
-                <div className="space-y-1.5">
-                  <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-app-accent-2">
-                    {t('auth.readyEyebrow')}
+          <Card className="relative w-full min-w-0 overflow-hidden p-5 md:p-7">
+            {authView === 'welcome' ? (
+              <div className="space-y-6">
+                <div className="space-y-2">
+                  <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-app-accent-2">
+                    {t('auth.ecosystem')}
                   </p>
-                  <h1 className="font-display text-2xl text-app-text text-balance">
-                    {t('auth.readyTitle', { name: ready.firstName })}
-                  </h1>
-                  <p className="text-sm text-app-muted text-pretty">{t('auth.readySubtitle')}</p>
+                  <h1 className="font-display text-3xl text-app-text">{t('auth.title')}</h1>
+                  <p className="text-sm leading-relaxed text-app-muted">{t('auth.subtitle')}</p>
                 </div>
-
-                <div className="w-full rounded-card border border-app-border bg-app-elevated/60 p-4 text-left">
-                  <div className="flex items-center justify-between gap-3 text-sm">
-                    <span className="text-app-muted">{t('auth.summaryZone')}</span>
-                    <span className="font-semibold text-app-text">{ready.cityName || '—'}</span>
-                  </div>
-                  <div className="my-3 h-px bg-app-border" aria-hidden="true" />
-                  <div className="flex items-center justify-between gap-3 text-sm">
-                    <span className="text-app-muted">{t('auth.summaryServices')}</span>
-                    <span className="font-semibold text-app-accent">{t('auth.servicesBoth')}</span>
-                  </div>
+                <div className="grid gap-3">
+                  <Button type="button" className="w-full" onClick={() => switchView('login')}>
+                    {t('auth.signIn')}
+                    <ArrowRight size={16} aria-hidden="true" />
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    className="w-full"
+                    onClick={() => switchView('register')}
+                  >
+                    {t('auth.createAccount')}
+                    <ArrowRight size={16} aria-hidden="true" />
+                  </Button>
                 </div>
-
-                {readyError && <FormAlert message={readyError} />}
-
-                <Button
-                  type="button"
-                  className="w-full"
-                  loading={readyLoading}
-                  disabled={!pending}
-                  onClick={() => void enterVice()}
-                >
-                  {t('auth.enter')}
-                  <ArrowRight size={16} aria-hidden="true" />
-                </Button>
               </div>
             ) : (
               <>
-                <div
-                  className="grid grid-cols-2 gap-1 rounded-chip bg-app-elevated p-1"
-                  role="tablist"
-                  aria-label={t('auth.tabsLabel')}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setAuthView('welcome')
+                    setServerError(null)
+                  }}
+                  className="mb-4 inline-flex items-center gap-2 text-sm font-semibold text-app-muted transition-colors hover:text-app-text"
                 >
-                  <button
-                    type="button"
-                    role="tab"
-                    aria-selected={mode === 'login'}
-                    disabled={loginSubmitting || registerSubmitting}
-                    onClick={() => switchMode('login')}
-                    className={cn(
-                      'rounded-chip px-3 py-2 text-sm font-semibold transition-colors disabled:opacity-60',
-                      mode === 'login'
-                        ? 'bg-app-accent text-white shadow-sm'
-                        : 'text-app-muted hover:text-app-text',
-                    )}
-                  >
-                    {t('auth.signIn')}
-                  </button>
-                  <button
-                    type="button"
-                    role="tab"
-                    aria-selected={mode === 'register'}
-                    disabled={loginSubmitting || registerSubmitting}
-                    onClick={() => switchMode('register')}
-                    className={cn(
-                      'rounded-chip px-3 py-2 text-sm font-semibold transition-colors disabled:opacity-60',
-                      mode === 'register'
-                        ? 'bg-app-accent text-white shadow-sm'
-                        : 'text-app-muted hover:text-app-text',
-                    )}
-                  >
-                    {t('auth.createAccount')}
-                  </button>
-                </div>
-
+                  <ArrowLeft size={16} aria-hidden="true" />
+                  {t('auth.back')}
+                </button>
                 <AnimatePresence mode="wait" initial={false}>
                   <motion.div
-                    key={`${mode}-${mode === 'register' ? registerStep : 0}`}
+                    key={`${authView}-${authView === 'register' ? registerStep : 0}`}
                     {...motionProps}
-                    className="mt-5"
                   >
-                    {mode === 'login' ? (
+                    {authView === 'login' ? (
                       <div className="space-y-5">
                         <div className="space-y-1.5">
                           <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-app-accent-2">
@@ -374,7 +321,11 @@ export default function LoginPage() {
                           <p className="text-sm text-app-muted">{t('auth.loginSubtitle')}</p>
                         </div>
 
-                        <form onSubmit={loginForm.handleSubmit(onLogin)} className="space-y-4" noValidate>
+                        <form
+                          onSubmit={loginForm.handleSubmit(onLogin)}
+                          className="space-y-4"
+                          noValidate
+                        >
                           <Input
                             {...loginForm.register('identifier')}
                             label={t('auth.identifier')}
@@ -481,13 +432,16 @@ export default function LoginPage() {
                                 leading={<AtSign size={16} />}
                                 error={registerForm.formState.errors.username?.message}
                               />
-                              <Input
-                                {...registerForm.register('birthDate')}
-                                type="date"
-                                label={t('auth.birthDate')}
-                                leading={<CalendarDays size={16} />}
-                                error={registerForm.formState.errors.birthDate?.message}
-                              />
+                              <div className="auth-date-field w-full min-w-0 rounded-input sm:col-span-2">
+                                <Input
+                                  {...registerForm.register('birthDate')}
+                                  type="date"
+                                  label={t('auth.birthDate')}
+                                  leading={<CalendarDays size={16} />}
+                                  error={registerForm.formState.errors.birthDate?.message}
+                                  className="auth-date-input box-border w-full min-w-0 max-w-full px-2.5 text-sm sm:px-3 sm:text-base"
+                                />
+                              </div>
                             </div>
                           )}
 

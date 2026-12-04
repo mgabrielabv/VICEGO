@@ -1,5 +1,5 @@
 import { ChevronRight } from 'lucide-react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { ProductMark } from '../shells/ProductMark'
 import {
@@ -17,14 +17,16 @@ import { useAppSwitch } from '../switch/useAppSwitch'
 
 export default function ProfilePage() {
   const { t } = useTranslation()
+  const navigate = useNavigate()
   const { user, logout } = useSessionStore()
   const liveActivity = useAppStore((s) => s.liveActivity)
   const lastProduct = useAppStore((s) => s.lastProduct)
   const { switchTo } = useAppSwitch()
 
-  const handleLogout = async () => {
-    await logoutRequest()
+  const handleLogout = () => {
+    void logoutRequest()
     logout()
+    navigate('/auth', { replace: true })
   }
 
   const initials = (user?.name ?? 'VU')
@@ -47,7 +49,9 @@ export default function ProfilePage() {
         </div>
         <div className="min-w-0 flex-1 space-y-1">
           <div className="flex flex-wrap items-center gap-2">
-            <h2 className="truncate font-semibold text-lg text-app-text">{user?.name ?? 'Vice User'}</h2>
+            <h2 className="truncate font-semibold text-lg text-app-text">
+              {user?.username ?? user?.name ?? 'Vice User'}
+            </h2>
             <Badge tone="accent">Cuenta única</Badge>
           </div>
           <p className="truncate text-sm text-app-muted">
@@ -84,24 +88,25 @@ export default function ProfilePage() {
             type="button"
             data-app="go"
             onClick={() => switchTo({ to: 'go' })}
-            className="space-y-3 rounded-card border border-app-border bg-app-bg p-4 text-left transition-colors hover:border-app-accent/60"
+            className="space-y-3 rounded-card border border-[#e7d8ca] bg-[#fffaf3] p-4 text-left text-[#171522] transition-colors hover:border-[#FF3D91]/60"
             aria-label="Abrir ViceGO"
           >
             <div className="flex items-center justify-between gap-2">
               <ProductMark variant="go" />
               {lastProduct === 'go' && <Badge tone="accent">Activa</Badge>}
             </div>
-            <p className="text-xs leading-relaxed text-app-muted">
+            <p className="text-xs leading-relaxed text-[#55465f]">
               Delivery editorial con energía tropical de Vice City.
             </p>
             {liveActivity?.app === 'go' && (
-              <p className="text-xs font-medium text-app-accent">Actividad en vivo · {liveActivity.message}</p>
+              <p className="text-xs font-medium text-[#9d2461]">Actividad en vivo · {liveActivity.message}</p>
             )}
           </button>
 
           <button
             type="button"
             data-app="rides"
+            data-rides-dark="true"
             onClick={() => switchTo({ to: 'rides' })}
             className="space-y-3 rounded-card border border-app-border bg-app-bg p-4 text-left transition-colors hover:border-app-accent/60"
             aria-label="Abrir ViceRides"
@@ -153,7 +158,7 @@ export default function ProfilePage() {
         </Link>
       </Card>
 
-      <Button variant="secondary" className="w-full sm:w-auto" onClick={() => void handleLogout()}>
+      <Button variant="secondary" className="w-full sm:w-auto" onClick={handleLogout}>
         {t('auth.logout')}
       </Button>
     </div>

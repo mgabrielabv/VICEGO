@@ -40,6 +40,7 @@ export function ShellLayout({ app, nav, forceDark = false }: Props) {
     <div
       data-app={app}
       data-rides-dark={app === 'rides' && forceDark ? 'true' : undefined}
+      data-dark-overscroll={forceDark ? 'true' : undefined}
       className="min-h-screen bg-app-bg text-app-text"
     >
       <motion.aside
@@ -104,23 +105,6 @@ export function ShellLayout({ app, nav, forceDark = false }: Props) {
           ))}
         </nav>
 
-        {!sidebarCollapsed && (
-          <div className="mt-auto p-4">
-            <Link
-              to="/"
-              className="block rounded-card bg-app-elevated/85 p-4 transition-colors hover:bg-app-elevated"
-            >
-              <div className="flex items-center gap-2">
-                <span className="h-2 w-2 rounded-full bg-app-accent" aria-hidden="true" />
-                <p className="text-xs font-semibold uppercase tracking-[0.14em] text-app-muted">Ecosistema VICE</p>
-              </div>
-              <p className="mt-2 text-sm font-medium leading-snug text-app-text">
-                {app === 'go' ? 'Antojos al instante' : 'Viajes a tu medida'}
-              </p>
-              <p className="mt-1 text-xs text-app-muted">Vuelve al inicio para cambiar entre ViceGO y ViceRides.</p>
-            </Link>
-          </div>
-        )}
       </motion.aside>
 
       <motion.div

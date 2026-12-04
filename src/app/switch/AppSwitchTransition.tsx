@@ -13,6 +13,20 @@ function productFromPath(pathname: string): Product | null {
   return null
 }
 
+function routeBelongsToProduct(pathname: string | undefined, product: Product): pathname is string {
+  const prefix = product === 'go' ? '/go' : '/rides'
+  return pathname === prefix || pathname?.startsWith(`${prefix}/`) === true
+}
+
+function isSharedRoute(pathname: string): boolean {
+  return (
+    pathname === '/profile' ||
+    pathname.startsWith('/profile/') ||
+    pathname === '/activity' ||
+    pathname === '/notifications'
+  )
+}
+
 /**
  * Switches between ViceGO and ViceRides. Navigation is immediate and the short
  * overlay never captures pointer events, so the destination stays usable even
@@ -34,8 +48,10 @@ export function AppSwitchTransition({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (currentApp) {
       applyAppMeta(currentApp)
-      setLastProduct(currentApp)
-      setLastRoute(currentApp, location.pathname + location.search)
+      const currentPath = location.pathname + location.search
+      const state = useAppStore.getState()
+      if (state.lastProduct !== currentApp) setLastProduct(currentApp)
+      if (state.lastRoute[currentApp] !== currentPath) setLastRoute(currentApp, currentPath)
     }
   }, [currentApp, location.pathname, location.search, setLastProduct, setLastRoute])
 
@@ -59,7 +75,11 @@ export function AppSwitchTransition({ children }: { children: ReactNode }) {
     ({ to, targetPath: explicitTarget }: SwitchRequest) => {
       const from = currentApp ?? useAppStore.getState().lastProduct
       if (to === from && !explicitTarget) return
-      const dest = explicitTarget ?? useAppStore.getState().lastRoute[to] ?? (to === 'go' ? '/go' : '/rides')
+      const savedRoute = useAppStore.getState().lastRoute[to]
+      const dest =
+        explicitTarget ??
+        (routeBelongsToProduct(savedRoute, to) ? savedRoute : to === 'go' ? '/go' : '/rides')
+      const keepSharedRoute = !explicitTarget && isSharedRoute(location.pathname)
 
       const { hapticsEnabled: hOn, soundEnabled: sOn } = useAppStore.getState()
       if (hOn && typeof navigator !== 'undefined' && 'vibrate' in navigator) {
@@ -89,8 +109,8 @@ export function AppSwitchTransition({ children }: { children: ReactNode }) {
       }
 
       setLiveMessage(`Abriendo ${to === 'go' ? 'ViceGO' : 'ViceRides'}`)
+      if (!keepSharedRoute) navigate(dest)
       setLastProduct(to)
-      navigate(dest)
 
       if (reduced) {
         finish()
@@ -101,7 +121,7 @@ export function AppSwitchTransition({ children }: { children: ReactNode }) {
       clearTimer()
       timer.current = window.setTimeout(finish, 520)
     },
-    [clearTimer, currentApp, finish, navigate, reduced, setLastProduct],
+    [clearTimer, currentApp, finish, location.pathname, navigate, reduced, setLastProduct],
   )
 
   const ctx = useMemo(() => ({ switchTo, isSwitching: switchingTo !== null }), [switchTo, switchingTo])

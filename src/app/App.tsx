@@ -1,4 +1,3 @@
-import { AnimatePresence } from 'framer-motion'
 import { lazy, Suspense } from 'react'
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { useAppStore } from '../shared/stores/appStore'
@@ -91,45 +90,201 @@ function Routed() {
   const location = useLocation()
   const content = (
     <Suspense fallback={<RouteFallback />}>
-      <AnimatePresence mode="wait" initial={false}>
-        <Routes location={location} key={location.pathname}>
-          <Route path="/" element={<PageTransition><ViceRoot /></PageTransition>} />
-          <Route path="/onboarding" element={<PageTransition><OnboardingGate><OnboardingPage /></OnboardingGate></PageTransition>} />
-          <Route path="/auth" element={<PageTransition><AuthGate><LoginPage /></AuthGate></PageTransition>} />
-          <Route path="/styleguide" element={<PageTransition><Styleguide /></PageTransition>} />
-          <Route path="/offline" element={<PageTransition><OfflinePage /></PageTransition>} />
+      <Routes location={location}>
+        <Route
+          path="/"
+          element={
+            <PageTransition>
+              <ViceRoot />
+            </PageTransition>
+          }
+        />
+        <Route
+          path="/onboarding"
+          element={
+            <PageTransition>
+              <OnboardingGate>
+                <OnboardingPage />
+              </OnboardingGate>
+            </PageTransition>
+          }
+        />
+        <Route
+          path="/auth"
+          element={
+            <PageTransition>
+              <AuthGate>
+                <LoginPage />
+              </AuthGate>
+            </PageTransition>
+          }
+        />
+        <Route
+          path="/styleguide"
+          element={
+            <PageTransition>
+              <Styleguide />
+            </PageTransition>
+          }
+        />
+        <Route
+          path="/offline"
+          element={
+            <PageTransition>
+              <OfflinePage />
+            </PageTransition>
+          }
+        />
 
-          <Route element={<ProtectedRoute />}>
-            <Route path="/go" element={<GoShell />}>
-              <Route index element={<PageTransition><GoHome /></PageTransition>} />
-              <Route path="search" element={<PageTransition><GoSearch /></PageTransition>} />
-              <Route path="restaurant/:id" element={<PageTransition><GoRestaurant /></PageTransition>} />
-              <Route path="cart" element={<PageTransition><GoCart /></PageTransition>} />
-              <Route path="checkout" element={<PageTransition><GoCheckout /></PageTransition>} />
-              <Route path="order/:id" element={<PageTransition><GoOrder /></PageTransition>} />
-              <Route path="orders" element={<PageTransition><GoOrders /></PageTransition>} />
-            </Route>
-
-            <Route path="/rides" element={<RidesShell forceDark />}>
-              <Route index element={<PageTransition><RidesHome /></PageTransition>} />
-              <Route path="trip/:id" element={<PageTransition><RidesTrip /></PageTransition>} />
-              <Route path="history" element={<PageTransition><RidesHistory /></PageTransition>} />
-            </Route>
-
-            {/* Shared (cuenta única) - se muestra con el shell de la app desde la que se abrieron */}
-            <Route element={<SharedShell />}>
-              <Route path="/activity" element={<PageTransition><ActivityPage /></PageTransition>} />
-              <Route path="/notifications" element={<PageTransition><NotificationsPage /></PageTransition>} />
-              <Route path="/profile" element={<PageTransition><ProfilePage /></PageTransition>} />
-              <Route path="/profile/addresses" element={<PageTransition><AddressesPage /></PageTransition>} />
-              <Route path="/profile/payments" element={<PageTransition><PaymentsPage /></PageTransition>} />
-              <Route path="/profile/settings" element={<PageTransition><SettingsPage /></PageTransition>} />
-            </Route>
+        <Route element={<ProtectedRoute />}>
+          <Route path="/go" element={<GoShell />}>
+            <Route
+              index
+              element={
+                <PageTransition>
+                  <GoHome />
+                </PageTransition>
+              }
+            />
+            <Route
+              path="search"
+              element={
+                <PageTransition>
+                  <GoSearch />
+                </PageTransition>
+              }
+            />
+            <Route
+              path="restaurant/:id"
+              element={
+                <PageTransition>
+                  <GoRestaurant />
+                </PageTransition>
+              }
+            />
+            <Route
+              path="cart"
+              element={
+                <PageTransition>
+                  <GoCart />
+                </PageTransition>
+              }
+            />
+            <Route
+              path="checkout"
+              element={
+                <PageTransition>
+                  <GoCheckout />
+                </PageTransition>
+              }
+            />
+            <Route
+              path="order/:id"
+              element={
+                <PageTransition>
+                  <GoOrder />
+                </PageTransition>
+              }
+            />
+            <Route
+              path="orders"
+              element={
+                <PageTransition>
+                  <GoOrders />
+                </PageTransition>
+              }
+            />
           </Route>
 
-          <Route path="*" element={<PageTransition><NotFoundPage /></PageTransition>} />
-        </Routes>
-      </AnimatePresence>
+          <Route path="/rides" element={<RidesShell forceDark />}>
+            <Route
+              index
+              element={
+                <PageTransition>
+                  <RidesHome />
+                </PageTransition>
+              }
+            />
+            <Route
+              path="trip/:id"
+              element={
+                <PageTransition>
+                  <RidesTrip />
+                </PageTransition>
+              }
+            />
+            <Route
+              path="history"
+              element={
+                <PageTransition>
+                  <RidesHistory />
+                </PageTransition>
+              }
+            />
+          </Route>
+
+          {/* Shared (cuenta única) - se muestra con el shell de la app desde la que se abrieron */}
+          <Route element={<SharedShell />}>
+            <Route
+              path="/activity"
+              element={
+                <PageTransition>
+                  <ActivityPage />
+                </PageTransition>
+              }
+            />
+            <Route
+              path="/notifications"
+              element={
+                <PageTransition>
+                  <NotificationsPage />
+                </PageTransition>
+              }
+            />
+            <Route
+              path="/profile"
+              element={
+                <PageTransition>
+                  <ProfilePage />
+                </PageTransition>
+              }
+            />
+            <Route
+              path="/profile/addresses"
+              element={
+                <PageTransition>
+                  <AddressesPage />
+                </PageTransition>
+              }
+            />
+            <Route
+              path="/profile/payments"
+              element={
+                <PageTransition>
+                  <PaymentsPage />
+                </PageTransition>
+              }
+            />
+            <Route
+              path="/profile/settings"
+              element={
+                <PageTransition>
+                  <SettingsPage />
+                </PageTransition>
+              }
+            />
+          </Route>
+        </Route>
+
+        <Route
+          path="*"
+          element={
+            <PageTransition>
+              <NotFoundPage />
+            </PageTransition>
+          }
+        />
+      </Routes>
     </Suspense>
   )
   return <AppSwitchTransition>{content}</AppSwitchTransition>

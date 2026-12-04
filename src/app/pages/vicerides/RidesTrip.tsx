@@ -4,10 +4,9 @@ import L from 'leaflet'
 import { useEffect, useMemo, useState } from 'react'
 import { MapContainer, Marker, Polyline, TileLayer, useMap } from 'react-leaflet'
 import { useNavigate, useParams } from 'react-router-dom'
-import { Badge, Button, Card, ErrorState, Skeleton, SuccessBurst } from '../../../shared/ui'
+import { Badge, Button, Card, DualPrice, ErrorState, Skeleton, SuccessBurst } from '../../../shared/ui'
 import { RidesClockIcon, RidesDriverIcon, RidesFareIcon, RidesRouteIcon, RidesShieldIcon } from '../../../shared/ui/icons'
 import { useReducedMotion } from '../../../shared/hooks/useReducedMotion'
-import { formatMoney } from '../../../shared/lib/format'
 import { useAppStore } from '../../../shared/stores/appStore'
 import { useRidesStore } from '../../../features/viceRides/store'
 import { cancelTrip, fetchTrip, rateTrip } from '../../../shared/api/trips'
@@ -152,7 +151,10 @@ export default function RidesTrip() {
           </div>
 
           <div className="flex flex-wrap gap-x-4 gap-y-2 text-sm text-app-muted border-t border-app-border pt-4">
-            <span className="inline-flex items-center gap-1.5"><RidesFareIcon size={16} className="text-app-accent" />{formatMoney(current.price)}</span>
+            <span className="inline-flex items-center gap-1.5">
+              <RidesFareIcon size={16} className="text-app-accent" />
+              <DualPrice value={current.price} inline />
+            </span>
             <span className="inline-flex items-center gap-1.5"><RidesRouteIcon size={16} />{current.distanceKm} km</span>
             <span className="inline-flex items-center gap-1.5"><RidesClockIcon size={16} />{current.durationMin} min</span>
           </div>

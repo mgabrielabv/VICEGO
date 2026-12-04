@@ -32,7 +32,7 @@ export function AuthBrandPanel() {
         </div>
 
         <div className="grid grid-cols-2 gap-2 sm:gap-3">
-          <div className="rounded-xl border border-white/10 bg-white/[0.05] p-3 sm:p-4">
+          <div className="rounded-xl border border-[#fff4e8] bg-[#fffaf3] p-3 shadow-[0_8px_24px_rgba(255,255,255,0.12)] sm:p-4">
             <img
               src={logoGo}
               alt="ViceGO"
@@ -40,7 +40,7 @@ export function AuthBrandPanel() {
               decoding="async"
               className="h-5 w-auto object-contain sm:h-6"
             />
-            <p className="mt-2 text-[11px] text-[#b8b2cc] sm:text-xs">{t('auth.heroGoTag')}</p>
+            <p className="mt-2 text-[11px] text-[#55465f] sm:text-xs">{t('auth.heroGoTag')}</p>
           </div>
           <div className="rounded-xl border border-white/10 bg-white/[0.05] p-3 sm:p-4">
             <img

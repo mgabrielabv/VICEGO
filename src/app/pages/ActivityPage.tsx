@@ -5,6 +5,7 @@ import { Link } from 'react-router-dom'
 import {
   Badge,
   Button,
+  DualPrice,
   EmptyState,
   ErrorState,
   GoOrderBagIcon,
@@ -12,7 +13,6 @@ import {
   Skeleton,
   Tabs,
 } from '../../shared/ui'
-import { formatMoney } from '../../shared/lib/format'
 import { fetchOrders } from '../../shared/api/delivery'
 import { fetchTrips } from '../../shared/api/trips'
 import { useRidesStore } from '../../features/viceRides/store'
@@ -177,7 +177,7 @@ export default function ActivityPage() {
                   <Badge tone={status.tone}>{status.label}</Badge>
                 </div>
                 <div className="flex items-center justify-between gap-3 border-t border-app-border pt-3">
-                  <span className="font-display text-lg tabular-nums text-app-text">{formatMoney(order.total)}</span>
+                  <DualPrice value={order.total} className="font-display text-lg text-app-text" />
                   {active ? (
                     <Link to={`/go/order/${order.id}`}>
                       <Button size="sm">Seguir pedido</Button>
@@ -222,7 +222,7 @@ export default function ActivityPage() {
                   <Badge tone={status.tone}>{status.label}</Badge>
                 </div>
                 <div className="flex items-center justify-between gap-3 border-t border-app-border pt-3">
-                  <span className="font-display text-lg tabular-nums text-app-text">{formatMoney(trip.price)}</span>
+                  <DualPrice value={trip.price} className="font-display text-lg text-app-text" />
                   {serverBacked || active ? (
                     <Link to={`/rides/trip/${trip.id}`}>
                       <Button size="sm" variant={active ? 'primary' : 'secondary'}>

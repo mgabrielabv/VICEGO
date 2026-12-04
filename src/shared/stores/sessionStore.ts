@@ -6,6 +6,8 @@ export type SessionProfile = { id: number; name: string }
 export type SessionUser = {
   id: string
   name: string
+  firstName?: string
+  lastName?: string
   email?: string
   phone?: string
   username?: string
@@ -18,6 +20,9 @@ export type SessionPayload = {
   expiresIn?: number
   user: {
     id: string
+    name?: string
+    firstName?: string
+    lastName?: string
     email?: string
     username?: string
     profiles?: SessionProfile[]
@@ -36,13 +41,28 @@ type SessionState = {
   setHasHydrated: (v: boolean) => void
 }
 
-function displayName(username?: string, email?: string): string {
-  if (username) {
-    return username
-      .replace(/[._-]+/g, ' ')
-      .replace(/\b\w/g, (letter) => letter.toUpperCase())
-  }
-  return email?.split('@')[0] ?? 'Usuario VICE'
+function displayName(user: SessionPayload['user']): string {
+  const fullName = [user.firstName, user.lastName]
+    .map((part) => part?.trim())
+    .filter((part): part is string => Boolean(part))
+    .join(' ')
+
+  return fullName || user.name?.trim() || user.username || user.email?.split('@')[0] || 'Usuario VICE'
+}
+
+export function getSessionFirstName(
+  user: Pick<SessionUser, 'firstName' | 'name' | 'username'> | null,
+): string | undefined {
+  const firstName = user?.firstName?.trim()
+  if (firstName) return firstName
+
+  const name = user?.name?.trim()
+  if (!user || !name) return undefined
+
+  const normalize = (value: string) => value.toLowerCase().replace(/[._-]+/g, ' ').replace(/\s+/g, ' ').trim()
+  if (user.username && normalize(name) === normalize(user.username)) return undefined
+
+  return name.split(/\s+/)[0]
 }
 
 export const useSessionStore = create<SessionState>()(
@@ -57,7 +77,13 @@ export const useSessionStore = create<SessionState>()(
         set({
           user: {
             id: session.user.id,
-            name: displayName(session.user.username, session.user.email),
+            name: displayName(session.user),
+            ...(session.user.firstName?.trim()
+              ? { firstName: session.user.firstName.trim() }
+              : session.user.name?.trim()
+                ? { firstName: session.user.name.trim().split(/\s+/)[0] }
+                : {}),
+            ...(session.user.lastName?.trim() ? { lastName: session.user.lastName.trim() } : {}),
             email: session.user.email,
             username: session.user.username,
             profiles: session.user.profiles ?? [],

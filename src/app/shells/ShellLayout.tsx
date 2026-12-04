@@ -124,7 +124,7 @@ export function ShellLayout({ app, nav, forceDark = false }: Props) {
             <div className="hidden items-center gap-2.5 md:flex">
               <span className="h-2 w-2 rounded-full bg-app-accent" aria-hidden="true" />
               <span className="text-xs font-semibold uppercase tracking-[0.16em] text-app-muted">
-                {app === 'go' ? 'Delivery gastronómico' : 'Movilidad urbana'}
+                {app === 'go' ? 'Tu mejor app de delivery' : 'Movilidad inmediata'}
               </span>
             </div>
             <div className="flex items-center gap-2">

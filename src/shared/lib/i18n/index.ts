@@ -3,14 +3,14 @@ import { initReactI18next } from 'react-i18next'
 import en from './en.json'
 import es from './es.json'
 
-const stored = typeof localStorage !== 'undefined' ? localStorage.getItem('vice-lang') : null
+if (typeof localStorage !== 'undefined') localStorage.removeItem('vice-lang')
 
 void i18n.use(initReactI18next).init({
   resources: {
     es: { translation: es },
     en: { translation: en },
   },
-  lng: stored || 'es',
+  lng: 'es',
   fallbackLng: 'es',
   interpolation: { escapeValue: false },
 })
